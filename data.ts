@@ -47,18 +47,16 @@ export const projects: Project[] = [
   // ---- 業務（SNSスクール運用会社から業務委託。社名・製品名は伏せています） ----
   {
     id: 'w-vote',
-    video: 'videos/vote.mp4',
-    image: 'videos/vote.jpg',
-    title: '社員向け 店舗検索・投票アプリ',
+    title: '社内向け 情報検索・意思決定支援アプリ',
     kind: 'work',
     scope: 'fullstack',
     period: '2026.09',
-    summary: '社員が地図でお店を探し、投票で行き先を決める社内向けWebアプリ。',
+    summary: '社内で情報を探し、利用者の選択を集約する社内向けWebアプリ。',
     role: '企画・設計・実装・テスト・公開・運用まで一人で担当',
-    scopeNote: 'フルスタックで作りました。画面、ログイン、投票データの保存、本番公開まで全部を担当しています。',
+    scopeNote: 'フルスタックで作りました。画面、ログイン、入力データの保存、本番公開まで全部を担当しています。',
     highlights: [
       'Googleアカウントでのログインを社内のアカウントだけに絞る仕組み（OAuth）',
-      '同時に投票しても票が消えたり二重に入ったりしない仕組み（Redis）',
+      '同時に操作しても入力が消えたり二重に入ったりしない仕組み（Redis）',
       '利用者の要望をその日のうちに直し、5日間で初版から9版まで公開',
     ],
     stack: [
@@ -69,6 +67,49 @@ export const projects: Project[] = [
     ],
     links: [],
     privateNote: '業務のため、画面とソースは非公開です。',
+  },
+  {
+    id: 'w-wbs-live',
+    title: '社内業務可視化Webアプリ',
+    kind: 'work',
+    scope: 'fullstack',
+    period: '2026.11',
+    summary: '作業の進み具合を、関係者が同じ画面で見られる社内向けWebアプリ。',
+    role: '設計・実装・社内公開まで担当',
+    scopeNote: 'フルスタックで作りました。画面、サーバー、端末側の作業記録を送る係、社内公開まで担当しています。',
+    highlights: [
+      '端末側の作業記録を送る係とサーバーの間の通信契約をJSON Schemaで固定',
+      '権限のない通信を受け付けない仕組み',
+      '社内で公開し、運用中',
+    ],
+    stack: [
+      { label: 'Frontend', items: ['Next.js', 'React', 'TypeScript'] },
+      { label: 'Backend / Data', items: ['Node.js', 'JSON Schema'] },
+    ],
+    links: [],
+    privateNote: '業務のため、画面とソースは非公開です。',
+  },
+  {
+    id: 'w-ai-news',
+    title: '情報収集・検証・配信支援の自動化',
+    kind: 'work',
+    scope: 'media',
+    period: '2026.11 —',
+    summary: '公開情報を集めて部署ごとに分類し、一次情報と照らし合わせて配信資料の下書きを作る仕組み。',
+    role: '仕組みの設計・実装・運用',
+    scopeNote: '情報収集から配信資料づくりまでの工程をつなぐツールです。配信は人が承認してから行います。',
+    highlights: [
+      '部署ごとの分類と、会社に合いそうな話題の補足',
+      '引用と一次情報の一致を機械で確認',
+      '配信資料・表紙・投稿文の下書きまでを自動化',
+    ],
+    stack: [
+      { label: 'Backend', items: ['Node.js', 'TypeScript', 'JSON Schema'] },
+      { label: 'AI', items: ['Claude'] },
+      { label: 'Media', items: ['ffmpeg'] },
+    ],
+    links: [],
+    privateNote: '社内向けのため非公開です。',
   },
   {
     id: 'w-meeting',
@@ -138,6 +179,28 @@ export const projects: Project[] = [
   },
 
   // ---- 個人開発 ----
+  {
+    id: 'p-devin-harness',
+    title: 'devin-harness',
+    kind: 'personal',
+    scope: 'tooling',
+    period: '2026.10 — 11',
+    summary: 'Devin CLIを実行エンジンにした、境界つきのAIオーケストレーションツール。',
+    role: '設計・実装・検証',
+    scopeNote: '画面のない開発ツールです。タスクの検証、分離、承認の関所、実行記録を作りました。',
+    highlights: [
+      'タスクの範囲を検査し、範囲外への書き込みを止める',
+      'worktreeによる分離と、外部操作を人の承認で止める仕組み',
+      '116本の自動テストが通る',
+    ],
+    stack: [
+      { label: 'Backend', items: ['Python'] },
+      { label: 'Runtime', items: ['Devin CLI', 'MCP'] },
+      { label: 'Test', items: ['unittest'] },
+    ],
+    links: [],
+    privateNote: '個人の作業環境のため非公開です。',
+  },
   {
     id: 'p-yggdrasil',
     title: 'YGGDRASIL',
@@ -219,7 +282,7 @@ export const projects: Project[] = [
     role: '設計・実装・毎日の運用',
     scopeNote: '画面のない開発ツールです。AIの動きを見張るフック、作業手順（スキル）、役割ごとのエージェントを自分で書いています。',
     highlights: [
-      '自作のフック 80本超・スキル 27・エージェント 11',
+      '自作のフック 75本・スキル・エージェント',
       'AIが実行していない作業を「完了」と報告したら、実行記録との食い違いで止める',
       '削除や外部への送信など、取り消せない操作の前に確認を挟む',
     ],
@@ -442,7 +505,7 @@ export const projects: Project[] = [
 export const aiStats = [
   { value: '約3年', label: '生成AIを使ってきた期間' },
   { value: '2024〜', label: 'AIを業務に活用' },
-  { value: '80+', label: '自作のフック（AIの見張り役）' },
+  { value: '75+', label: '自作のフック（AIの見張り役）' },
   { value: '10+', label: '使い分けているAIサービス' },
 ];
 
@@ -454,6 +517,7 @@ export const aiTimeline = [
   { when: '2025.05', text: 'X で発信を始める。個人開発の記録や、AIサービスを実際に使った感想とその本質を書いている' },
   { when: '2026.03', text: 'SNSスクール運用会社と業務委託契約（CTO室所属のAIエンジニア）。社内ツールの開発と生成AIの活用推進を担当' },
   { when: '2026.08', text: 'ハッカソンで YGGDRASIL を発表' },
+  { when: '2026.11', text: '社内業務可視化Webアプリを社内で公開。情報収集・検証・配信支援の仕組みも運用開始' },
 ];
 
 export const aiServices = [
