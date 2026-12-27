@@ -5,6 +5,8 @@ export type Kind = 'work' | 'personal' | 'oss' | 'web' | 'practice';
 export type Scope = 'fullstack' | 'frontend' | 'backend' | 'tooling' | 'cms' | 'media' | 'prototype' | 'enablement';
 
 export type StackGroup = { label: string; items: string[] };
+// One step in how the system works, rendered as a pipeline in the case study.
+export type WorkflowStep = { label: string; note: string };
 
 export type Project = {
   id: string;
@@ -22,6 +24,8 @@ export type Project = {
   image?: string;
   // A concept video drawn in code; used where the real screen cannot be shown.
   video?: string;
+  // How the system actually works, step by step.
+  workflow?: WorkflowStep[];
 };
 
 export const KIND_LABEL: Record<Kind, { en: string; jp: string }> = {
@@ -65,6 +69,12 @@ export const projects: Project[] = [
       { label: 'Infra', items: ['Vercel'] },
       { label: 'Test', items: ['Vitest'] },
     ],
+    workflow: [
+      { label: 'ログイン', note: 'Google OAuth。社内アカウント以外はサーバー側で拒否' },
+      { label: '検索・投票', note: '利用者が情報を探し、案に一票を入れる' },
+      { label: '原子集計', note: 'Redis の原子操作で集計。同時アクセスでも二重投票・消失が起きない' },
+      { label: '即時反映', note: '集計結果が全員の画面にその場で反映される' },
+    ],
     links: [],
     privateNote: '業務のため、画面とソースは非公開です。',
     video: 'videos/vote.mp4',
@@ -87,6 +97,12 @@ export const projects: Project[] = [
     stack: [
       { label: 'Frontend', items: ['Next.js', 'React', 'TypeScript'] },
       { label: 'Backend / Data', items: ['Node.js', 'JSON Schema'] },
+    ],
+    workflow: [
+      { label: '作業記録', note: '端末側の小さなプログラムが作業の進み具合を検知' },
+      { label: '契約検証', note: '通信の形を JSON Schema で固定し、合わないデータは拒否' },
+      { label: '集約', note: 'サーバーが状態を集約し、権限のない通信は受け付けない' },
+      { label: '可視化', note: '関係者全員が同じダッシュボードで進捗を見る' },
     ],
     links: [],
     privateNote: '業務のため、画面とソースは非公開です。',
@@ -112,6 +128,12 @@ export const projects: Project[] = [
       { label: 'AI', items: ['Claude'] },
       { label: 'Media', items: ['ffmpeg'] },
     ],
+    workflow: [
+      { label: '収集', note: '公開情報を自動で集め、部署ごとに分類' },
+      { label: '一次情報照合', note: '引用元と本文を機械で照合。一致しないものは配信から除外' },
+      { label: '下書き生成', note: '配信資料・表紙・投稿文の下書きをAIが作成' },
+      { label: '人の承認', note: '配信は人が内容を確認してから実行' },
+    ],
     links: [],
     privateNote: '社内向けのため非公開です。',
     video: 'videos/ainews.mp4',
@@ -132,6 +154,11 @@ export const projects: Project[] = [
     stack: [
       { label: 'AI', items: ['Gemini Live API'] },
       { label: 'Frontend', items: ['TypeScript', 'Web Audio'] },
+    ],
+    workflow: [
+      { label: '音声取得', note: 'Web Audio でマイク音声をリアルタイム取得' },
+      { label: '文字起こし', note: 'Gemini Live API にストリームで送り、会話を即時テキスト化' },
+      { label: '候補表示', note: '会話の流れから「次に話す内容」の候補を営業担当の画面に表示' },
     ],
     links: [],
     privateNote: '業務のため非公開です。',
@@ -157,6 +184,12 @@ export const projects: Project[] = [
       { label: 'Media', items: ['ffmpeg', 'whisper.cpp', 'Node.js'] },
       { label: 'AI', items: ['ElevenLabs', '画像生成AI'] },
     ],
+    workflow: [
+      { label: '文字起こし', note: 'whisper.cpp で録音をテキスト化' },
+      { label: '自動カット', note: '無音部分を検出してコードでカット' },
+      { label: '字幕合成', note: 'テキストから字幕を生成し ffmpeg で焼き付け' },
+      { label: '書き出し', note: '1本のコマンドで公開用の動画が完成' },
+    ],
     links: [],
     privateNote: '社内向けのため非公開です。',
   },
@@ -179,6 +212,12 @@ export const projects: Project[] = [
     stack: [
       { label: 'AI', items: ['Claude', 'ChatGPT', 'Gemini'] },
       { label: 'Tools', items: ['Google Workspace', 'Canva', 'Notion'] },
+    ],
+    workflow: [
+      { label: '一次情報の確認', note: '公式発表・仕様書を公開当日に読む' },
+      { label: '検証', note: '実際に自分の環境で試し、再現性を確かめる' },
+      { label: '図解・手順化', note: '初めての人でも分かる資料に落とし込む' },
+      { label: '社内発信', note: '部署に合わせた形で共有し、質問に答える' },
     ],
     links: [],
     privateNote: '社内向けのため非公開です。',
@@ -204,6 +243,12 @@ export const projects: Project[] = [
       { label: 'Runtime', items: ['Devin CLI', 'MCP'] },
       { label: 'Test', items: ['unittest'] },
     ],
+    workflow: [
+      { label: '計画', note: 'タスクを境界つきの作業単位に分解' },
+      { label: '分離実行', note: 'git worktree で隔離し、範囲外への書き込みを止める' },
+      { label: '批判・検証', note: '別役割のAIが成果を点検し、テストで裏付けを取る' },
+      { label: '承認ゲート', note: '外部への操作は人の承認が通るまで実行されない' },
+    ],
     links: [],
     privateNote: '個人の作業環境のため非公開です。',
     video: 'videos/harness.mp4',
@@ -227,6 +272,12 @@ export const projects: Project[] = [
       { label: 'Frontend', items: ['Next.js', 'React', 'TypeScript'] },
       { label: 'Backend', items: ['MCP SDK', 'mcp-handler', 'zod'] },
       { label: 'Data / Infra', items: ['Vercel Blob', 'Vercel'] },
+    ],
+    workflow: [
+      { label: '対話', note: 'Claude などのAIと話しながらスキルを登録' },
+      { label: 'MCP読み書き', note: 'AIが MCP 経由で樹を操作。書き込みは認証つき' },
+      { label: '樹の描画', note: '約820スキルの図鑑と自分の樹を重ねて描画' },
+      { label: '差分分析', note: '目標の樹と見比べて、足りないスキルを特定' },
     ],
     links: [{ label: 'サイトを開く', href: 'https://yggdrasil-genesis.vercel.app' }],
     video: 'videos/yggdrasil.mp4',
@@ -252,6 +303,11 @@ export const projects: Project[] = [
       { label: 'Media', items: ['FFmpeg (WebAssembly)'] },
       { label: 'Infra', items: ['Vercel', 'GitHub Actions'] },
     ],
+    workflow: [
+      { label: 'ログイン・決済', note: 'Supabase Auth と Stripe で課金の仕組み' },
+      { label: 'ブラウザ内変換', note: 'FFmpeg の WebAssembly 版で端末の中で変換。ファイルはサーバーに送らない' },
+      { label: '編集・書き出し', note: '画像編集から形式変換までブラウザだけで完結' },
+    ],
     links: [{ label: 'サイトを開く', href: 'https://media-editor-platform.vercel.app' }],
     image: 'images/K.png',
   },
@@ -276,6 +332,12 @@ export const projects: Project[] = [
       { label: 'Backend', items: ['NextAuth', 'Google Sheets API'] },
       { label: 'Test', items: ['Vitest'] },
     ],
+    workflow: [
+      { label: '自動収集', note: 'PC上の作業記録を30分ごとに集約' },
+      { label: '下書き生成', note: '記録から日報の下書きを自動作成' },
+      { label: '人の確認', note: '内容を自分で確認・修正してから確定' },
+      { label: '書き込み', note: 'Google Sheets API でスプレッドシートへ転記' },
+    ],
     links: [],
     privateNote: '個人用のため非公開です。',
   },
@@ -299,6 +361,12 @@ export const projects: Project[] = [
       { label: 'AI', items: ['Claude Code', 'Codex', 'Cursor', 'OpenCode', 'Devin'] },
       { label: 'Runtime', items: ['Node.js', 'TypeScript', 'MCP'] },
     ],
+    workflow: [
+      { label: '役割分担', note: 'Claude・Codex などに設計・実装・検証を分担させる' },
+      { label: '見張り', note: '自作フック 75本が AI の動きと実行記録を監視' },
+      { label: '照合', note: '「できました」の報告と実際の実行記録が食い違えば停止' },
+      { label: '安全確認', note: '削除や外部送信など取り消せない操作の前に人へ確認' },
+    ],
     links: [],
     privateNote: '個人の作業環境のため非公開です。',
   },
@@ -319,6 +387,11 @@ export const projects: Project[] = [
       { label: 'Extension', items: ['Chrome Extension', 'Vite'] },
       { label: 'Test', items: ['Vitest'] },
     ],
+    workflow: [
+      { label: 'MCPで指示', note: 'Claude などのAIがツールとしてブラウザ操作を呼び出す' },
+      { label: 'CDPで操作', note: 'Chrome の開発者向け通信プロトコルで直接操作' },
+      { label: '画面の読み取り', note: 'DOM とスクリーンショットをAIに返し、次の操作判断に使う' },
+    ],
     links: [],
     privateNote: '非公開です。',
   },
@@ -338,6 +411,11 @@ export const projects: Project[] = [
       { label: 'Language', items: ['TypeScript'] },
       { label: 'Interface', items: ['MCP Server', 'CLI'] },
       { label: 'Test', items: ['Vitest'] },
+    ],
+    workflow: [
+      { label: '横断検索', note: '複数の検索エンジンに同時に問い合わせ' },
+      { label: '照合', note: '結果を突き合わせ、複数エンジンで一致した情報を特定' },
+      { label: '信頼度付け', note: '一致度に応じて印を付け、AIが判断しやすい形で返す' },
     ],
     links: [{ label: 'GitHub', href: 'https://github.com/kamisimokagura/kagura-search' }],
     video: 'videos/kagura.mp4',

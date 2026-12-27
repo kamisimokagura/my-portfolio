@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="vlib.css">
+<style>
+  /* login gate */
+  .gate { align-items:center; justify-content:center; }
+  .gate .card { background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:34px 44px; text-align:center; opacity:0; transform:translateY(10px); }
+  .gate .gbtn { margin-top:18px; display:inline-flex; align-items:center; gap:10px; background:#fff; color:#1a1d23; font-weight:600; font-size:14.5px; padding:11px 22px; border-radius:8px; opacity:0; }
+  .gate .gmark { width:18px; height:18px; border-radius:50%; background:conic-gradient(#4285F4 0 25%, #34A853 0 50%, #FBBC05 0 75%, #EA4335 0); }
+  .gate .deny { margin-top:14px; font-size:12px; color:var(--err); opacity:0; }
+
+  /* search scene */
+  .searchrow { display:flex; gap:12px; }
+  .searchbox { flex:1; background:var(--panel2); border:1px solid var(--line2); border-radius:8px; height:50px; display:flex; align-items:center; padding:0 16px; color:var(--ink); font-size:16px; gap:10px; }
+  .searchbox .icon { color:var(--acc); font-size:19px; }
+  .cursor { display:inline-block; width:2px; height:20px; background:var(--acc); animation:blink 1s steps(1) infinite; vertical-align:middle; }
+  @keyframes blink { 50%{opacity:0} }
+  .sbtn { background:var(--acc); color:#fff; border-radius:8px; height:50px; padding:0 24px; display:flex; align-items:center; font-size:15px; font-weight:600; opacity:0; }
+  .results { display:flex; flex-direction:column; gap:10px; margin-top:18px; }
+  .res { background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:14px 18px; opacity:0; transform:translateY(8px); display:flex; justify-content:space-between; align-items:center; }
+  .res .t { color:var(--ink); font-size:14.5px; margin-bottom:4px; }
+  .res .t b { color:var(--acc2); font-weight:600; }
+  .res .d { color:var(--mut); font-size:12px; }
+  .res .tag { font-size:11px; color:var(--mut); border:1px solid var(--line2); padding:3px 9px; border-radius:4px; white-space:nowrap; }
+
+  /* vote scene */
+  .vwrap { display:flex; gap:22px; flex:1; min-height:0; }
+  .vmain { flex:1.6; display:flex; flex-direction:column; }
+  .vside { flex:1; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:16px 18px; display:flex; flex-direction:column; gap:10px; }
+  .vquestion { color:var(--ink); font-size:18px; font-weight:700; }
+  .vmeta { color:var(--mut); font-size:12.5px; margin-top:3px; margin-bottom:16px; }
+  .opt { margin-bottom:15px; opacity:0; transform:translateY(8px); }
+  .opt .ol { display:flex; justify-content:space-between; font-size:14px; color:var(--ink); margin-bottom:6px; }
+  .opt .ol .n { color:var(--mut); font-variant-numeric:tabular-nums; font-size:13px; }
+  .bar { height:9px; background:var(--panel3); border-radius:5px; overflow:hidden; }
+  .bar i { display:block; height:100%; width:0%; border-radius:5px; background:var(--line2); transition:width .5s cubic-bezier(.2,0,0,1); }
+  .opt.hot .bar i { background:var(--acc); }
+  .opt.mine .bar i { background:var(--ok); }
+  .opt.mine .who { color:var(--ok); font-size:11.5px; margin-left:8px; }
+  .feedt { color:var(--mut); font-size:11.5px; letter-spacing:.04em; margin-bottom:2px; }
+  .feed { display:flex; flex-direction:column; gap:8px; overflow:hidden; }
+  .fitem { background:var(--panel3); border:1px solid var(--line); border-radius:7px; padding:8px 12px; font-size:12.5px; color:var(--body); opacity:0; transform:translateX(12px); display:flex; gap:8px; align-items:center; }
+  .fitem .ava { width:20px; height:20px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:10px; color:#fff; font-weight:700; }
+  .toast { position:absolute; left:50%; bottom:24px; transform:translateX(-50%) translateY(20px); background:var(--okbg); border:1px solid var(--ok); color:var(--ok); font-size:13.5px; padding:10px 22px; border-radius:8px; opacity:0; z-index:25; font-weight:600; }
+</style>
+</head>
+<body>
+<div class="stage">
+<div class="win">
+  <div class="chrome"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="ctitle">社内向け 情報検索・意思決定支援アプリ</span></div>
+  <div class="vbody">
+
+    <!-- scene 1: login gate -->
+    <div class="scene gate" data-scene="gate">
+      <div class="card" id="gatecard">
+        <div style="color:var(--ink);font-size:19px;font-weight:700">社内アプリにサインイン</div>
+        <div style="color:var(--mut);font-size:12.5px;margin-top:6px">社内のGoogleアカウントでログインできます</div>
+        <div class="gbtn" id="gbtn"><span class="gmark"></span>Googleでサインイン</div>
+        <div class="deny" id="deny">✕ 社外アカウントはサーバー側で拒否されました</div>
+      </div>
+      <div class="anno" style="left:64px;top:80px" id="anno-oauth">Google OAuth — 社内アカウントに限定</div>
+    </div>
+
+    <!-- scene 2: search -->
+    <div class="scene" data-scene="search">
+      <div class="searchrow">
+        <div class="searchbox"><span class="icon">⌕</span><span id="typed"></span><span class="cursor" id="cur"></span></div>
+        <div class="sbtn" id="sbtn">検索</div>
+      </div>
+      <div class="results" id="results">
+        <div class="res"><div><div class="t">今期の<b>レイアウト変更</b>についての共有メモ</div><div class="d">更新 2日前 ・ 全社共有 ・ 12件の関連投票</div></div><span class="tag">共有メモ</span></div>
+        <div class="res"><div><div class="t"><b>レイアウト</b>案の比較と選定の記録</div><div class="d">更新 5日前 ・ 意思決定 ・ 投票済み</div></div><span class="tag">意思決定</span></div>
+        <div class="res"><div><div class="t">前回の<b>レイアウト</b>刷新の振り返り</div><div class="d">更新 3ヶ月前 ・ 振り返り</div></div><span class="tag">振り返り</span></div>
+        <div class="res"><div><div class="t"><b>レイアウト変更</b>に伴う作業手順の更新</div><div class="d">更新 1週間前 ・ 手順書</div></div><span class="tag">手順書</span></div>
+      </div>
+      <div class="anno" style="right:56px;top:88px" id="anno-next">Next.js + TypeScript でフルスタック</div>
+    </div>
+
+    <!-- scene 3: live voting -->
+    <div class="scene" data-scene="vote">
+      <div class="vwrap">
+        <div class="vmain">
+          <div class="vquestion">次のレイアウト案、どれがいい？</div>
+          <div class="vmeta">全員の選択がその場で集計されます ・ 残り 2日</div>
+          <div class="opt hot" id="opt1"><div class="ol"><span>A案：一覧重視</span><span class="n"><b class="num">0</b>票</span></div><div class="bar"><i></i></div></div>
+          <div class="opt mine" id="opt2"><div class="ol"><span>B案：カード重視<span class="who">✓ あなたの選択</span></span><span class="n"><b class="num">0</b>票</span></div><div class="bar"><i></i></div></div>
+          <div class="opt" id="opt3"><div class="ol"><span>C案：地図重視</span><span class="n"><b class="num">0</b>票</span></div><div class="bar"><i></i></div></div>
+        </div>
+        <div class="vside">
+          <div class="feedt">LIVE — 投票の様子</div>
+          <div class="feed" id="feed"></div>
+        </div>
+      </div>
+      <div class="anno" style="left:48px;bottom:64px" id="anno-redis">Redis — 原子操作で集計</div>
+      <div class="anno ok" style="left:300px;bottom:64px" id="anno-safe">同時アクセスでも二重投票・消失なし</div>
+    </div>
+
+  </div>
+</div>
+<div class="toast" id="toast">✓ 選択が集計に反映されました</div>
+<div class="caption">イメージ（実際の画面ではありません）</div>
+</div>
+<script src="vlib.js"></script>
+<script>
+// ---- scene 1: gate ----
+show('#gatecard', 300);
+show('#gbtn', 1100);
+at(1900, ()=>{ $('#deny').style.transition='opacity .3s'; $('#deny').style.opacity=1; });
+at(2700, ()=>{ $('#deny').style.opacity=0; $('#gbtn').style.transform='scale(.96)'; });
+at(2900, ()=>{ $('#gbtn').style.transform='scale(1)'; });
+anno('#anno-oauth', 1400, 2600);
+
+// ---- scene 2: search ----
+scene('search', 4200);
+const Q = 'レイアウト変更';
+typeText($('#typed'), Q, 4700, 95);
+at(4700 + Q.length*95 + 250, ()=>{ $('#sbtn').style.transition='opacity .3s'; $('#sbtn').style.opacity=1; });
+at(4700 + Q.length*95 + 500, ()=>{ $('#cur').style.display='none'; });
+$all('#results .res').forEach((r,i)=> show(r, 5900 + i*320));
+anno('#anno-next', 6400, 2600);
+
+// ---- scene 3: voting ----
+scene('vote', 9400, 500);
+['#opt1','#opt2','#opt3'].forEach((s,i)=> show(s, 9800 + i*250));
+
+// live votes arrive: [time, option(1|2|3), name, color]
+const votes = [
+  [10300, 2, 'TN', '#5E96F5'], [10800, 1, 'SK', '#A78BFA'], [11400, 2, 'MY', '#4CC38A'],
+  [12000, 3, 'HS', '#E5A13D'], [12600, 1, 'TN2', '#F16A5C'], [13200, 2, 'KR', '#5E96F5'],
+  [13800, 2, 'AM', '#A78BFA'], [14400, 1, 'YT', '#4CC38A'], [15000, 3, 'NN', '#E5A13D'],
+  [15600, 2, 'SD', '#F16A5C'], [16100, 2, 'KM', '#5E96F5'],
+];
+const tally = [0,0,0];
+const total = 11;
+const feed = $('#feed');
+votes.forEach(([t, opt, name, col])=>{
+  at(t, ()=>{
+    tally[opt-1]++;
+    [1,2,3].forEach((o,idx)=>{
+      const el = $('#opt'+o);
+      el.querySelector('.num').textContent = tally[idx];
+      el.querySelector('.bar i').style.width = (tally[idx]/total*100) + '%';
+    });
+    const item = document.createElement('div');
+    item.className = 'fitem';
+    item.innerHTML = `<span class="ava" style="background:${col}">${name[0]}</span><span>${name}さんが${'ABC'[opt-1]}案に投票</span>`;
+    feed.prepend(item);
+    requestAnimationFrame(()=>{ item.style.transition='opacity .35s, transform .35s'; item.style.opacity=1; item.style.transform='none'; });
+    while(feed.children.length > 5) feed.lastChild.remove();
+  });
+});
+anno('#anno-redis', 10600, 3000);
+anno('#anno-safe', 13600, 3000);
+show('#toast', 11200); hide('#toast', 13600);
+run();
+</script>
+</body>
+</html>

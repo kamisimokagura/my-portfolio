@@ -20,49 +20,49 @@
          Carbon x Primer x デジタル庁 backbone, light editorial catalogue
       ----------------------------------------------------------------- */
       :root {
-        /* Surfaces */
-        --color-bg:              #F5F7F8;
-        --color-panel:           #FFFFFF;
-        --color-panel-subtle:    #EAF0F4;
-        --color-panel-hover:     #F0F4F7;
-        --color-media:           #E4E9ED;
+        /* Surfaces — ink-black paper, layered like stacked sheets */
+        --color-bg:              #0B0D11;
+        --color-panel:           #13171E;
+        --color-panel-subtle:    #1A1F28;
+        --color-panel-hover:     #1E242E;
+        --color-media:           #090B0E;
 
         /* Borders */
-        --color-line-soft:       #E2E7EB;
-        --color-line:            #C9D1D8;
-        --color-line-strong:     #707B87;
+        --color-line-soft:       #1E242D;
+        --color-line:            #2B333F;
+        --color-line-strong:     #4A5563;
 
         /* Text */
-        --color-ink:             #191D21;
-        --color-body:            #434C55;
-        --color-muted:           #59636E;
-        --color-inverse:         #FFFFFF;
+        --color-ink:             #EFF3F7;
+        --color-body:            #B7C0CB;
+        --color-muted:           #7E8A98;
+        --color-inverse:         #0B0D11;
 
         /* Accent — the blue pencil that marks what was verified */
-        --color-accent:          #174EB6;
-        --color-accent-hover:    #103B8D;
-        --color-accent-active:   #0C2D70;
-        --color-accent-subtle:   #E9F0FF;
-        --color-accent-line:     #99B5EC;
+        --color-accent:          #5E96F5;
+        --color-accent-hover:    #7DACF7;
+        --color-accent-active:   #3D7BE8;
+        --color-accent-subtle:   #16233C;
+        --color-accent-line:     #2C4A7A;
 
         /* Interaction */
-        --color-primary:         #191D21;
-        --color-primary-hover:   #30373E;
-        --color-primary-active:  #101316;
-        --color-focus:           #174EB6;
-        --color-disabled-bg:     #E2E7EB;
-        --color-disabled-text:   #59636E;
+        --color-primary:         #EFF3F7;
+        --color-primary-hover:   #FFFFFF;
+        --color-primary-active:  #D5DCE4;
+        --color-focus:           #5E96F5;
+        --color-disabled-bg:     #2B333F;
+        --color-disabled-text:   #7E8A98;
 
         /* Feedback */
-        --color-success:         #116445;
-        --color-success-bg:      #E6F4ED;
-        --color-error:           #B42318;
-        --color-error-bg:        #FFF0EF;
-        --color-warning:         #855400;
-        --color-warning-bg:      #FFF4D6;
+        --color-success:         #4CC38A;
+        --color-success-bg:      #0F2A1E;
+        --color-error:           #F16A5C;
+        --color-error-bg:        #331512;
+        --color-warning:         #E5A13D;
+        --color-warning-bg:      #2E2210;
 
         /* Modal scrim */
-        --color-scrim:           #191D218C;
+        --color-scrim:           #05070ACC;
 
         /* Fonts */
         --font-sans: "IBM Plex Sans", "IBM Plex Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
@@ -175,6 +175,30 @@
       }
       .verify-bracket::before { left: 0; border-left: 2px solid var(--color-accent); }
       .verify-bracket::after { right: 0; border-right: 2px solid var(--color-accent); }
+
+
+      /* card micro-interactions — the catalogue responds to the hand */
+      .card-shell { transition: border-color 180ms cubic-bezier(0.2,0,0,1), box-shadow 180ms; }
+      .card-shell:hover { box-shadow: 0 12px 36px rgba(0,0,0,.45); }
+      .media-asset { transition: transform 500ms cubic-bezier(0.2,0,0,1); }
+      .card-shell:hover .media-asset { transform: scale(1.025); }
+      .detail-arrow { transition: transform 180ms cubic-bezier(0.2,0,0,1); }
+      .card-shell:hover .detail-arrow, .detail-link:hover .detail-arrow { transform: translate(2px, -2px); }
+      .detail-open:hover { color: var(--color-accent-hover) !important; }
+      .media-ctrl { transition: background-color 150ms, border-color 150ms; }
+      .media-ctrl:hover { border-color: var(--color-line-strong); }
+
+      /* verify-bracket breathe — subtle, once per while */
+      @keyframes bracket-in {
+        0% { box-shadow: 0 0 0 0 rgba(94,150,245,.0); }
+        40% { box-shadow: 0 0 0 5px rgba(94,150,245,.12); }
+        100% { box-shadow: 0 0 0 0 rgba(94,150,245,.0); }
+      }
+      .verify-bracket { animation: bracket-in 5.2s ease-in-out infinite; }
+      @media (prefers-reduced-motion: reduce) {
+        .verify-bracket { animation: none; }
+        .media-asset, .detail-arrow { transition: none; }
+      }
 
       @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="vlib.css">
+<style>
+  .steps { display:flex; align-items:center; gap:0; margin-bottom:18px; }
+  .stp { flex:1; text-align:center; position:relative; padding:10px 4px; font-size:12.5px; color:var(--mut); border-bottom:2px solid var(--line); transition:all .4s; }
+  .stp.on { color:var(--acc2); border-color:var(--acc); font-weight:700; }
+  .stp.done { color:var(--ok); border-color:var(--ok); }
+  .mwrap { flex:1; display:flex; gap:20px; min-height:0; }
+  .wpane { flex:1.35; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:16px 18px; display:flex; flex-direction:column; }
+  .wpane .wh { font-size:12px; color:var(--mut); margin-bottom:12px; }
+  .track { position:relative; height:110px; background:var(--panel3); border-radius:8px; overflow:hidden; }
+  .waveline { position:absolute; inset:0; display:flex; align-items:center; gap:2px; padding:0 8px; }
+  .waveline i { flex:1; background:var(--acc); opacity:.75; border-radius:1px; }
+  .waveline i.sil { background:var(--line2); opacity:.5; }
+  .cutmark { position:absolute; top:0; bottom:0; width:2px; background:var(--err); opacity:0; }
+  .cutmark::after { content:"カット"; position:absolute; top:4px; left:4px; font-size:9.5px; color:var(--err); }
+  .playhead { position:absolute; top:0; bottom:0; width:2px; background:#fff; left:0; }
+  .subbox { margin-top:14px; background:var(--panel3); border-radius:8px; padding:12px 16px; opacity:0; }
+  .subbox .jp { font-size:15px; color:var(--ink); font-weight:600; text-align:center; }
+  .subbox .tt { font-size:10.5px; color:var(--mut); text-align:center; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .lpane { flex:1; display:flex; flex-direction:column; gap:10px; }
+  .log { flex:1; background:#0a0c10; border:1px solid var(--line); border-radius:10px; padding:14px 16px; font-family:var(--mono); font-size:12px; line-height:1.8; color:var(--body); overflow:hidden; }
+  .log .ok { color:var(--ok); }
+  .log .dim { color:var(--mut); }
+  .log .p { color:var(--acc); }
+  .lline { opacity:0; }
+  .prog2 { height:5px; background:var(--panel3); border-radius:3px; margin-top:4px; overflow:hidden; }
+  .prog2 i { display:block; height:100%; width:0; background:var(--acc); transition:width .3s; }
+  .outbox { background:var(--okbg); border:1px solid var(--ok); border-radius:10px; padding:12px 16px; opacity:0; transform:translateY(8px); display:flex; align-items:center; gap:12px; }
+  .outbox .oi { width:34px; height:34px; border-radius:7px; background:var(--ok); display:flex; align-items:center; justify-content:center; color:#fff; font-size:16px; }
+  .outbox .ot { font-size:13px; color:var(--ok); font-weight:700; }
+  .outbox .od { font-size:11px; color:var(--mut); }
+</style>
+</head>
+<body>
+<div class="stage">
+<div class="win">
+  <div class="chrome"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="ctitle">音声・動画コンテンツの制作支援 — 1コマンドで書き出し</span></div>
+  <div class="vbody">
+    <div class="scene" data-scene="main">
+      <div class="steps" id="steps">
+        <div class="stp" data-s>① 文字起こし</div>
+        <div class="stp" data-s>② 無音カット</div>
+        <div class="stp" data-s>③ 字幕合成</div>
+        <div class="stp" data-s>④ 書き出し</div>
+      </div>
+      <div class="mwrap">
+        <div class="wpane">
+          <div class="wh">音声波形 — 無音区間を自動検出</div>
+          <div class="track"><div class="waveline" id="wl"></div><div class="playhead" id="ph2"></div></div>
+          <div class="subbox" id="subbox"><div class="jp">本日はAI駆動開発の進め方についてお話しします</div><div class="tt">00:00:04,120 → 00:00:07,840 ・ 字幕 1/86</div></div>
+        </div>
+        <div class="lpane">
+          <div class="log" id="log">
+            <div class="lline" data-l><span class="p">$</span> media-build episode-12.m4a</div>
+            <div class="lline" data-l><span class="dim">whisper.cpp で文字起こし…</span></div>
+            <div class="lline" data-l><span class="ok">✓ 86行の字幕を生成</span></div>
+            <div class="lline" data-l><span class="dim">無音区間を検出… 23箇所</span></div>
+            <div class="lline" data-l><span class="ok">✓ カットリストを作成</span></div>
+            <div class="lline" data-l><span class="dim">ffmpeg で字幕を焼き付け…</span></div>
+            <div class="lline" data-l><span class="ok">✓ 出力: episode-12.mp4</span></div>
+          </div>
+          <div class="outbox" id="outbox"><span class="oi">▶</span><div><div class="ot">公開用の動画が完成</div><div class="od">1本のコマンドで、文字起こしから書き出しまで</div></div></div>
+        </div>
+      </div>
+      <div class="anno" style="left:44px;top:30px" id="anno-whisper">whisper.cpp — 文字起こし</div>
+      <div class="anno" style="left:300px;top:30px" id="anno-ffmpeg">ffmpeg — カット・字幕・書き出し</div>
+    </div>
+  </div>
+</div>
+<div class="caption">イメージ（実際の画面ではありません）</div>
+</div>
+<script src="vlib.js"></script>
+<script>
+scene('main', 100);
+// build waveform with silent gaps
+const wl = $('#wl');
+const heights = [];
+for(let i=0;i<90;i++){
+  const silent = (i>18&&i<26)||(i>44&&i<52)||(i>70&&i<77);
+  const h = silent ? 4+Math.random()*4 : 12+Math.random()*66;
+  heights.push(h);
+  const b=document.createElement('i');
+  b.style.height=h+'px';
+  if(silent) b.classList.add('sil');
+  wl.appendChild(b);
+}
+const steps = $all('[data-s]');
+const lines = $all('[data-l]');
+// step 1: transcription
+at(400, ()=> steps[0].classList.add('on'));
+show(lines[0], 500); show(lines[1], 900);
+show(lines[2], 2600);
+at(2700, ()=>{ steps[0].classList.remove('on'); steps[0].classList.add('done'); steps[1].classList.add('on'); });
+// step 2: silence detection — cut marks appear
+show(lines[3], 3000);
+at(3600, ()=>{
+  [[19,''],[45,''],[71,'']].forEach(([pos])=>{
+    const m=document.createElement('div');
+    m.className='cutmark';
+    m.style.left=(pos/90*100)+'%';
+    $('.track').appendChild(m);
+    m.style.transition='opacity .4s'; m.style.opacity=1;
+  });
+});
+show(lines[4], 4400);
+anno('#anno-whisper', 1200, 2600);
+// step 3: subtitles
+at(5100, ()=>{ steps[1].classList.remove('on'); steps[1].classList.add('done'); steps[2].classList.add('on'); });
+show(lines[5], 5300);
+show('#subbox', 5800);
+at(6600, ()=>{ $('#subbox .jp').textContent='複数のAIに役割を分けて、検証しながら進めます'; $('#subbox .tt').textContent='00:00:07,840 → 00:00:11,200 ・ 字幕 2/86'; });
+at(7400, ()=>{ $('#subbox .jp').textContent='作る役と、確かめる役を分けるんです'; $('#subbox .tt').textContent='00:00:11,200 → 00:00:14,500 ・ 字幕 3/86'; });
+anno('#anno-ffmpeg', 5600, 2800);
+// step 4: export with progress
+at(8100, ()=>{ steps[2].classList.remove('on'); steps[2].classList.add('done'); steps[3].classList.add('on'); });
+at(8300, ()=>{
+  const bar=document.createElement('div'); bar.className='prog2'; bar.innerHTML='<i></i>';
+  $('#log').appendChild(bar);
+  let w=0; const iv=setInterval(()=>{ w+=4; if(w>100){clearInterval(iv);return;} bar.firstChild.style.width=w+'%'; },70);
+});
+show(lines[6], 10600);
+at(11000, ()=>{ steps[3].classList.remove('on'); steps[3].classList.add('done'); });
+show('#outbox', 11400);
+// playhead sweep during whole thing
+at(400, ()=>{ $('#ph2').style.transition='left 15s linear'; $('#ph2').style.left='calc(100% - 4px)'; });
+run();
+</script>
+</body>
+</html>

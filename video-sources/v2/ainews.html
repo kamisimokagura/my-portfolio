@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="vlib.css">
+<style>
+  .pipe { display:flex; flex:1; gap:0; align-items:stretch; margin-top:16px; min-height:0; }
+  .stage1, .stage2, .stage3 { flex:1; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:14px; display:flex; flex-direction:column; gap:8px; overflow:hidden; }
+  .conn { width:44px; display:flex; align-items:center; justify-content:center; color:var(--line2); font-size:20px; flex-shrink:0; }
+  .ph { font-size:13px; font-weight:700; color:var(--ink); padding-bottom:8px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
+  .ph .badge { font-size:10.5px; color:var(--mut); font-weight:400; }
+  .item { background:var(--panel3); border:1px solid var(--line2); border-radius:7px; padding:8px 11px; font-size:12px; color:var(--body); opacity:0; transform:translateY(8px); line-height:1.45; }
+  .item .src { color:var(--mut); font-size:10.5px; margin-top:3px; }
+  .item.checking { border-color:var(--acc); }
+  .item.passed { border-color:var(--ok); }
+  .item.failed { border-color:var(--err); opacity:.45; }
+  .item .vd { font-size:11px; font-weight:700; margin-top:4px; }
+  .item.passed .vd { color:var(--ok); }
+  .item.failed .vd { color:var(--err); }
+  .draft { background:var(--panel3); border:1px solid var(--line2); border-radius:8px; padding:10px 12px; opacity:0; transform:translateY(8px); }
+  .draft .dt { font-size:12.5px; color:var(--ink); font-weight:600; }
+  .draft .dd { font-size:11px; color:var(--mut); margin-top:3px; }
+  .gatebar { margin-top:14px; background:#241c10; border:1px solid var(--warn); border-radius:9px; padding:12px 18px; display:flex; align-items:center; gap:14px; opacity:0; transform:translateY(8px); }
+  .gatebar .gq { color:var(--warn); font-weight:700; font-size:13.5px; }
+  .gatebar .gd { color:var(--body); font-size:12.5px; }
+  .gatebar .gb { margin-left:auto; background:var(--ok); color:#fff; font-weight:700; font-size:13px; padding:8px 18px; border-radius:7px; opacity:0; }
+</style>
+</head>
+<body>
+<div class="stage">
+<div class="win">
+  <div class="chrome"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="ctitle">情報収集・検証・配信支援の自動化</span></div>
+  <div class="vbody">
+    <div class="scene" data-scene="main">
+      <div class="pipe">
+        <div class="stage1">
+          <div class="ph">① 収集<span class="badge">公開情報を自動で</span></div>
+          <div class="item" data-col>新しいAIモデルの発表<div class="src">公式ブログ ・ 5分前</div></div>
+          <div class="item" data-col>業界向けの規制ニュース<div class="src">ニュースサイト ・ 12分前</div></div>
+          <div class="item" data-col>開発ツールの大型更新<div class="src">公式リリース ・ 31分前</div></div>
+          <div class="item" data-col id="baditem">根拠の薄い噂記事<div class="src">まとめサイト ・ 1時間前</div></div>
+          <div class="item" data-col>競合サービスの料金改定<div class="src">公式お知らせ ・ 2時間前</div></div>
+        </div>
+        <div class="conn">→</div>
+        <div class="stage2">
+          <div class="ph">② 検証<span class="badge">一次情報と照合</span></div>
+          <div class="item" data-ver="pass">新しいAIモデルの発表<div class="vd">✓ 公式発表と一致</div></div>
+          <div class="item" data-ver="pass">業界向けの規制ニュース<div class="vd">✓ 原文と一致</div></div>
+          <div class="item" data-ver="pass">開発ツールの大型更新<div class="vd">✓ リリースノートと一致</div></div>
+          <div class="item" data-ver="fail">根拠の薄い噂記事<div class="vd">✕ 一次情報が見つからない — 除外</div></div>
+          <div class="item" data-ver="pass">競合サービスの料金改定<div class="vd">✓ 公式ページと一致</div></div>
+        </div>
+        <div class="conn">→</div>
+        <div class="stage3">
+          <div class="ph">③ 配信資料<span class="badge">下書きを自動生成</span></div>
+          <div class="draft" data-dr><div class="dt">今週のAIニュース — 配信資料</div><div class="dd">検証済み 4件を部署ごとに分類</div></div>
+          <div class="draft" data-dr><div class="dt">表紙・サムネイル</div><div class="dd">デザインテンプレートから生成</div></div>
+          <div class="draft" data-dr><div class="dt">投稿文の下書き</div><div class="dd">トーンを社内ルールに合わせて</div></div>
+        </div>
+      </div>
+      <div class="gatebar" id="gatebar">
+        <span class="gq">人の承認ゲート</span>
+        <span class="gd">配信は人が内容を確認してから実行されます</span>
+        <span class="gb" id="approvebtn">承認して配信</span>
+      </div>
+      <div class="anno" style="left:60px;top:40px" id="anno-claude">Claude が分類と下書きを生成</div>
+      <div class="anno err" style="left:480px;top:40px" id="anno-exclude">一致しない情報は配信しない</div>
+    </div>
+  </div>
+</div>
+<div class="caption">イメージ（実際の画面ではありません）</div>
+</div>
+<script src="vlib.js"></script>
+<script>
+scene('main', 100);
+// collect items arrive
+$all('[data-col]').forEach((el,i)=> show(el, 500 + i*450));
+// verification results appear in order
+const vers = $all('[data-ver]');
+vers.forEach((el,i)=>{
+  const pass = el.dataset.ver==='pass';
+  show(el, 3400 + i*900);
+  at(3400 + i*900 + 500, ()=> el.classList.add(pass?'passed':'failed'));
+});
+anno('#anno-exclude', 3400 + 3*900 + 500, 2800);
+// drafts compose
+$all('[data-dr]').forEach((el,i)=> show(el, 9000 + i*700));
+anno('#anno-claude', 9200, 2800);
+// approval gate
+show('#gatebar', 12400);
+show('#approvebtn', 13600);
+at(15000, ()=>{ $('#approvebtn').style.transform='scale(.92)'; });
+at(15300, ()=>{ $('#approvebtn').style.transform='scale(1)'; $('#approvebtn').textContent='✓ 配信しました'; });
+run();
+</script>
+</body>
+</html>

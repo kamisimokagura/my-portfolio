@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="vlib.css">
+<style>
+  .kw { display:flex; flex-direction:column; gap:14px; flex:1; min-height:0; }
+  .qrow { display:flex; gap:12px; }
+  .qbox { flex:1; background:var(--panel2); border:1px solid var(--line2); border-radius:8px; height:48px; display:flex; align-items:center; padding:0 16px; color:var(--ink); font-size:15.5px; gap:10px; font-family:var(--mono); }
+  .qbox .pr { color:var(--acc); }
+  .engines { display:flex; gap:12px; }
+  .eng { flex:1; background:var(--panel2); border:1px solid var(--line); border-radius:9px; padding:12px 14px; }
+  .eng .eh { display:flex; justify-content:space-between; font-size:12px; color:var(--mut); margin-bottom:9px; }
+  .eng .eh b { color:var(--ink); font-size:13px; }
+  .eng .stat { font-size:10.5px; }
+  .eng .r { font-size:12px; color:var(--body); padding:6px 9px; border-radius:6px; background:var(--panel3); margin-bottom:6px; opacity:0; transform:translateY(6px); line-height:1.4; }
+  .eng .r.hit { border:1px solid var(--acc); }
+  .merged { flex:1; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:14px 18px; min-height:0; }
+  .merged .mh { font-size:13px; font-weight:700; color:var(--ink); margin-bottom:10px; display:flex; justify-content:space-between; }
+  .merged .mh .sub { color:var(--mut); font-weight:400; font-size:11.5px; }
+  .mrow { display:flex; align-items:center; gap:12px; padding:8px 0; border-bottom:1px solid var(--line); opacity:0; transform:translateY(8px); }
+  .mrow .mt { flex:1.4; font-size:13px; color:var(--ink); }
+  .mrow .ev { flex:2; display:flex; gap:5px; align-items:center; }
+  .chip { font-size:10px; padding:2px 8px; border-radius:4px; background:var(--panel3); color:var(--mut); border:1px solid var(--line2); }
+  .chip.on { background:var(--accbg); color:var(--acc2); border-color:var(--acc); }
+  .conf { width:110px; text-align:right; font-variant-numeric:tabular-nums; font-size:12.5px; }
+  .conf.hi { color:var(--ok); font-weight:700; }
+  .conf.mid { color:var(--warn); }
+  .conf.lo { color:var(--mut); }
+  .cbar { width:70px; height:6px; background:var(--panel3); border-radius:3px; overflow:hidden; }
+  .cbar i { display:block; height:100%; width:0; transition:width .6s; }
+  .hi-c .cbar i { background:var(--ok); }
+  .mid-c .cbar i { background:var(--warn); }
+  .lo-c .cbar i { background:var(--line2); }
+</style>
+</head>
+<body>
+<div class="stage">
+<div class="win">
+  <div class="chrome"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="ctitle">Kagura Search — 横断検索と照合（OSS・MIT）</span></div>
+  <div class="vbody">
+    <div class="scene" data-scene="main">
+      <div class="kw">
+        <div class="qrow">
+          <div class="qbox"><span class="pr">$</span>kagura "<span id="q"></span>"</div>
+        </div>
+        <div class="engines">
+          <div class="eng"><div class="eh"><b>Google</b><span class="stat" data-st>検索中…</span></div>
+            <div class="r hit">Next.js の画像最適化 — 公式ドキュメント</div>
+            <div class="r">画像が重い時の対処まとめ — ブログ</div>
+          </div>
+          <div class="eng"><div class="eh"><b>Bing</b><span class="stat" data-st>検索中…</span></div>
+            <div class="r hit">Next.js の画像最適化 — 公式ドキュメント</div>
+            <div class="r">next/image の挙動の解説 — フォーラム</div>
+          </div>
+          <div class="eng"><div class="eh"><b>DuckDuckGo</b><span class="stat" data-st>検索中…</span></div>
+            <div class="r hit">Next.js の画像最適化 — 公式ドキュメント</div>
+            <div class="r">WebP 変換の注意点 — ブログ</div>
+          </div>
+          <div class="eng"><div class="eh"><b>Brave</b><span class="stat" data-st>検索中…</span></div>
+            <div class="r hit">Next.js の画像最適化 — 公式ドキュメント</div>
+            <div class="r">画像 CDN の比較 — まとめ</div>
+          </div>
+        </div>
+        <div class="merged">
+          <div class="mh">照合結果 — 信頼度つきで返す<span class="sub">複数エンジンで一致した情報ほど確か</span></div>
+          <div class="mrow hi-c" data-mr><span class="mt">Next.js の画像最適化 — 公式ドキュメント</span><span class="ev"><span class="chip" data-c>G</span><span class="chip" data-c>B</span><span class="chip" data-c>D</span><span class="chip" data-c>Br</span></span><span class="cbar"><i data-w="96"></i></span><span class="conf hi" data-num>0</span></div>
+          <div class="mrow mid-c" data-mr><span class="mt">next/image の挙動の解説 — フォーラム</span><span class="ev"><span class="chip" data-c>B</span><span class="chip" data-c>D</span></span><span class="cbar"><i data-w="58"></i></span><span class="conf mid" data-num>0</span></div>
+          <div class="mrow lo-c" data-mr><span class="mt">画像が重い時の対処まとめ — ブログ</span><span class="ev"><span class="chip" data-c>G</span></span><span class="cbar"><i data-w="24"></i></span><span class="conf lo" data-num>0</span></div>
+        </div>
+      </div>
+      <div class="anno" style="left:44px;top:32px" id="anno-mono">core / mcp / cli のモノレポ</div>
+      <div class="anno ok" style="left:330px;top:32px" id="anno-test">テスト167本 ・ セキュリティ見直し16回</div>
+    </div>
+  </div>
+</div>
+<div class="caption">イメージ（実際の画面ではありません）</div>
+</div>
+<script src="vlib.js"></script>
+<script>
+scene('main', 100);
+typeText($('#q'), 'Next.js 画像 最適化', 400, 70);
+// engine results arrive at staggered times
+const rows = $all('.eng .r');
+$all('.eng').forEach((eng,ei)=>{
+  [...eng.querySelectorAll('.r')].forEach((r,ri)=> show(r, 1600 + ei*350 + ri*300));
+  at(1600 + ei*350 + 500, ()=>{ eng.querySelector('[data-st]').textContent='✓ 完了'; eng.querySelector('[data-st]').style.color='var(--ok)'; });
+});
+// merged rows with counts + chips lighting
+const confTargets = [96, 58, 24];
+$all('[data-mr]').forEach((row,i)=>{
+  show(row, 4600 + i*800);
+  const chips = [...row.querySelectorAll('[data-c]')];
+  chips.forEach((c,ci)=> at(4600 + i*800 + 300 + ci*180, ()=> c.classList.add('on')));
+  at(4600 + i*800 + 500, ()=>{
+    row.querySelector('.cbar i').style.width = row.querySelector('[data-w]').dataset.w + '%';
+    countTo(row.querySelector('[data-num]'), confTargets[i], 0, 700, '');
+  });
+});
+anno('#anno-mono', 5200, 3000);
+anno('#anno-test', 8200, 3200);
+run();
+</script>
+</body>
+</html>

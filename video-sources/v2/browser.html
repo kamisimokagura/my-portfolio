@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="vlib.css">
+<style>
+  .bw { display:flex; gap:18px; flex:1; min-height:0; }
+  .bpane { flex:1.5; background:var(--panel2); border:1px solid var(--line); border-radius:10px; display:flex; flex-direction:column; overflow:hidden; position:relative; }
+  .bbar { height:38px; background:var(--panel3); border-bottom:1px solid var(--line); display:flex; align-items:center; padding:0 14px; gap:10px; }
+  .bbar .url { flex:1; background:var(--panel); border:1px solid var(--line); border-radius:6px; height:24px; font-size:11px; color:var(--mut); display:flex; align-items:center; padding:0 10px; font-family:var(--mono); }
+  .bpbody { flex:1; position:relative; padding:20px; }
+  .formcard { width:380px; margin:20px auto; background:#fff; border-radius:10px; padding:22px 24px; color:#222; }
+  .formcard .ft { font-size:15px; font-weight:700; color:#111; margin-bottom:12px; }
+  .fld { border:1.5px solid #d5dae2; border-radius:6px; height:36px; margin-bottom:10px; display:flex; align-items:center; padding:0 11px; font-size:12.5px; color:#333; position:relative; }
+  .fld.active { border-color:var(--acc); }
+  .fld .fl-cursor { display:inline-block; width:1.5px; height:15px; background:var(--acc); animation:blink 1s steps(1) infinite; }
+  .fbtn { background:var(--acc); color:#fff; text-align:center; border-radius:6px; padding:9px 0; font-size:13px; font-weight:700; margin-top:4px; transition:transform .15s; }
+  .fbtn.press { transform:scale(.95); }
+  .cursorb { position:absolute; width:20px; height:20px; z-index:15; pointer-events:none; transition:left .55s cubic-bezier(.3,0,.2,1), top .55s cubic-bezier(.3,0,.2,1); filter:drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
+  .done-overlay { position:absolute; inset:0; background:rgba(15,42,30,.55); display:flex; align-items:center; justify-content:center; opacity:0; z-index:10; }
+  .done-overlay .dm { background:var(--okbg); border:1px solid var(--ok); color:var(--ok); font-weight:700; font-size:14px; padding:12px 24px; border-radius:9px; }
+  .lpane2 { flex:1; background:#0a0c10; border:1px solid var(--line); border-radius:10px; padding:14px 16px; font-family:var(--mono); font-size:11.5px; line-height:1.8; color:var(--body); overflow:hidden; }
+  .lpane2 .lh { color:var(--acc2); font-weight:700; font-size:12px; padding-bottom:7px; border-bottom:1px solid var(--line); margin-bottom:8px; }
+  .ll2 { opacity:0; }
+  .lpane2 .cmd { color:var(--acc2); }
+  .lpane2 .res { color:var(--ok); }
+  .lpane2 .dim { color:var(--mut); }
+</style>
+</head>
+<body>
+<div class="stage">
+<div class="win">
+  <div class="chrome"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="ctitle">browser-agent — AIがブラウザを操作するMCPサーバー</span></div>
+  <div class="vbody">
+    <div class="scene" data-scene="main">
+      <div class="bw">
+        <div class="bpane">
+          <div class="bbar"><span class="dot r" style="width:9px;height:9px"></span><span class="dot y" style="width:9px;height:9px"></span><span class="dot g" style="width:9px;height:9px"></span><span class="url">https://example-form.internal/apply</span></div>
+          <div class="bpbody" id="bpbody">
+            <div class="formcard">
+              <div class="ft">イベント申し込みフォーム</div>
+              <div class="fld" id="f1"><span class="fl-text"></span><span class="fl-cursor" style="display:none"></span></div>
+              <div class="fld" id="f2"><span class="fl-text"></span></div>
+              <div class="fld" id="f3" style="height:60px;align-items:flex-start;padding-top:9px"><span class="fl-text"></span></div>
+              <div class="fbtn" id="fbtn">送信する</div>
+            </div>
+            <svg class="cursorb" id="curs" style="left:80%;top:80%" viewBox="0 0 20 20"><path d="M3 2 L3 16 L7 12.5 L9.5 18 L11.5 17 L9 11.5 L14 11 Z" fill="#fff" stroke="#111" stroke-width="1"/></svg>
+            <div class="done-overlay" id="doneov"><div class="dm">✓ フォームの送信が完了しました</div></div>
+          </div>
+        </div>
+        <div class="lpane2">
+          <div class="lh">MCP — Claude からの呼び出し</div>
+          <div class="ll2" data-l><span class="cmd">browser.click</span>({"ref": "name-field"})</div>
+          <div class="ll2" data-l><span class="res">✓ クリックしました</span></div>
+          <div class="ll2" data-l><span class="cmd">browser.type</span>({"text": "山田 太郎"})</div>
+          <div class="ll2" data-l><span class="res">✓ 入力しました</span></div>
+          <div class="ll2" data-l><span class="cmd">browser.type</span>({"text": "参加希望です"})</div>
+          <div class="ll2" data-l><span class="res">✓ 入力しました</span></div>
+          <div class="ll2" data-l><span class="cmd">browser.click</span>({"ref": "submit"})</div>
+          <div class="ll2" data-l><span class="dim">画面の状態を読み取り中…</span></div>
+          <div class="ll2" data-l><span class="res">✓ 送信完了を画面で確認</span></div>
+        </div>
+      </div>
+      <div class="anno" style="left:44px;top:30px" id="anno-cdp">CDP — Chromeの開発者向け通信で直接操作</div>
+      <div class="anno" style="left:44px;bottom:30px" id="anno-mcp2">MCP Server — Claudeから呼び出せる</div>
+    </div>
+  </div>
+</div>
+<div class="caption">イメージ（実際の画面ではありません）</div>
+</div>
+<script src="vlib.js"></script>
+<script>
+scene('main', 100);
+const lines = $all('[data-l]');
+const curs = $('#curs');
+// helper: move cursor to element center within bpbody
+function moveTo(el, t){
+  at(t, ()=>{
+    const b = $('#bpbody').getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    curs.style.left = (r.left - b.left + r.width*0.6) + 'px';
+    curs.style.top = (r.top - b.top + r.height/2) + 'px';
+  });
+}
+const f1=$('#f1'), f2=$('#f2'), f3=$('#f3'), btn=$('#fbtn');
+lines.forEach((l,i)=> show(l, 600 + i*1300, 200));
+moveTo(f1, 700);
+at(1300, ()=>{ f1.classList.add('active'); });
+// type name into f1
+at(1900, ()=>{
+  const t = '山田 太郎'; let i=0;
+  const span = f1.querySelector('.fl-text');
+  const iv = setInterval(()=>{ i++; span.textContent=t.slice(0,i); if(i>=t.length) clearInterval(iv); }, 90);
+});
+moveTo(f2, 3300);
+at(3700, ()=>{ f1.classList.remove('active'); f2.classList.add('active'); });
+at(4000, ()=>{
+  const t = 'yamada@example.com'; let i=0;
+  const span = f2.querySelector('.fl-text');
+  const iv = setInterval(()=>{ i++; span.textContent=t.slice(0,i); if(i>=t.length) clearInterval(iv); }, 45);
+});
+moveTo(f3, 5900);
+at(6300, ()=>{ f2.classList.remove('active'); f3.classList.add('active'); });
+at(4000, ()=>{ f1.classList.remove('active'); f3.classList.add('active'); });
+at(6700, ()=>{
+  const t='参加希望です。よろしくお願いします。'; let i=0;
+  const span=f3.querySelector('.fl-text');
+  const iv=setInterval(()=>{ i++; span.textContent=t.slice(0,i); if(i>=t.length) clearInterval(iv); }, 55);
+});
+moveTo(btn, 9600);
+at(10200, ()=>{ btn.classList.add('press'); });
+at(10500, ()=>{ btn.classList.remove('press'); f3.classList.remove('active'); });
+at(11800, ()=>{ $('#doneov').style.transition='opacity .5s'; $('#doneov').style.opacity=1; });
+anno('#anno-cdp', 1600, 3000);
+anno('#anno-mcp2', 12000, 3200);
+run();
+</script>
+</body>
+</html>

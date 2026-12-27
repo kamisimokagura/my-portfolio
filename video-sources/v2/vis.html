@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="vlib.css">
+<style>
+  /* kanban */
+  .board { display:flex; gap:14px; flex:1; min-height:0; margin-top:14px; }
+  .col { flex:1; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:9px; }
+  .colh { display:flex; justify-content:space-between; align-items:center; font-size:12.5px; color:var(--mut); padding:0 2px 6px; border-bottom:1px solid var(--line); margin-bottom:2px; }
+  .colh b { color:var(--ink); font-size:13.5px; }
+  .colh .cnt { background:var(--panel3); border-radius:4px; padding:1px 7px; font-variant-numeric:tabular-nums; }
+  .kcard { background:var(--panel3); border:1px solid var(--line2); border-radius:8px; padding:10px 12px; font-size:13px; color:var(--ink); opacity:0; transform:translateY(8px); }
+  .kcard .meta { font-size:11px; color:var(--mut); margin-top:5px; display:flex; justify-content:space-between; }
+  .kcard.done-c { border-color:var(--ok); }
+  .prog { display:flex; align-items:center; gap:14px; }
+  .ring { width:52px; height:52px; }
+  .ring .bg { stroke:var(--panel3); }
+  .ring .fg { stroke:var(--ok); stroke-linecap:round; transition:stroke-dashoffset .8s cubic-bezier(.2,0,0,1); }
+  .progt { color:var(--mut); font-size:12px; }
+  .progt b { color:var(--ink); font-size:19px; font-variant-numeric:tabular-nums; }
+
+  /* contract scene */
+  .cx { display:flex; gap:22px; flex:1; min-height:0; align-items:stretch; }
+  .cxl { flex:1.15; display:flex; flex-direction:column; gap:12px; }
+  .cxr { flex:1; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:16px 18px; font-family:var(--mono); font-size:12.5px; line-height:1.7; color:var(--body); overflow:hidden; }
+  .cxr .k { color:var(--acc2); }
+  .cxr .s { color:var(--ok); }
+  .cxr .cm { color:var(--mut); }
+  .pkt { background:var(--panel2); border:1px solid var(--line2); border-radius:9px; padding:12px 16px; opacity:0; transform:translateX(-14px); }
+  .pkt .ph { display:flex; justify-content:space-between; font-size:12px; color:var(--mut); margin-bottom:6px; }
+  .pkt pre { font-family:var(--mono); font-size:12px; color:var(--body); line-height:1.6; }
+  .pkt .verdict { font-size:12.5px; font-weight:700; margin-top:7px; }
+  .pkt.ok .verdict { color:var(--ok); }
+  .pkt.bad { border-color:var(--err); }
+  .pkt.bad .verdict { color:var(--err); }
+  .pkt.bad .badkey { background:var(--errbg); color:var(--err); border-radius:3px; padding:0 3px; }
+</style>
+</head>
+<body>
+<div class="stage">
+<div class="win">
+  <div class="chrome"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="ctitle">社内業務可視化Webアプリ</span></div>
+  <div class="vbody">
+
+    <!-- scene 1: kanban -->
+    <div class="scene" data-scene="kanban">
+      <div class="prog">
+        <svg class="ring" viewBox="0 0 52 52"><circle class="bg" cx="26" cy="26" r="21" fill="none" stroke-width="6"/><circle class="fg" id="ringfg" cx="26" cy="26" r="21" fill="none" stroke-width="6" stroke-dasharray="132" stroke-dashoffset="132" transform="rotate(-90 26 26)"/></svg>
+        <div class="progt"><b id="pct">0</b>% 完了 — 今週の作業進捗</div>
+        <div style="margin-left:auto" class="vsub">関係者全員が同じ画面を見ています</div>
+      </div>
+      <div class="board">
+        <div class="col" id="c-todo"><div class="colh"><b>未着手</b><span class="cnt">2</span></div>
+          <div class="kcard" data-k>キャンペーン文言の確認<div class="meta"><span>広報</span><span>期限 金</span></div></div>
+          <div class="kcard" data-k>問い合わせ分類の見直し<div class="meta"><span>CS</span><span>期限 来週</span></div></div>
+        </div>
+        <div class="col" id="c-doing"><div class="colh"><b>進行中</b><span class="cnt">2</span></div>
+          <div class="kcard" data-k id="mv1">記事の下書きレビュー<div class="meta"><span>編集</span><span>あと2日</span></div></div>
+          <div class="kcard" data-k>バナー差し替え<div class="meta"><span>デザイン</span><span>今日中</span></div></div>
+        </div>
+        <div class="col" id="c-review"><div class="colh"><b>レビュー</b><span class="cnt">1</span></div>
+          <div class="kcard" data-k>新規ページの掲載確認<div class="meta"><span>編集</span><span>確認待ち</span></div></div>
+        </div>
+        <div class="col" id="c-done"><div class="colh"><b>完了</b><span class="cnt">3</span></div>
+          <div class="kcard done-c" data-k>週次レポート送信<div class="meta"><span>全社</span><span>✓ 完了</span></div></div>
+          <div class="kcard done-c" data-k>ミラー監視の復旧<div class="meta"><span>運用</span><span>✓ 完了</span></div></div>
+          <div class="kcard done-c" data-k>表記ゆれの一括修正<div class="meta"><span>編集</span><span>✓ 完了</span></div></div>
+        </div>
+      </div>
+      <div class="anno" style="right:44px;top:30px" id="anno-realtime">端末の作業記録が自動で反映される</div>
+    </div>
+
+    <!-- scene 2: contract validation -->
+    <div class="scene" data-scene="contract">
+      <div class="vtitle">通信の契約を JSON Schema で固定</div>
+      <div class="vsub" style="margin-top:4px;margin-bottom:16px">決められた形のデータだけがサーバーに届きます</div>
+      <div class="cx">
+        <div class="cxl">
+          <div class="pkt ok" id="pkt1">
+            <div class="ph"><span>端末A — 作業開始の記録</span><span>12:04:31</span></div>
+            <pre>{ "type": "start", "task": "レビュー", "at": "12:04" }</pre>
+            <div class="verdict">✓ 契約に適合 — 受理しました</div>
+          </div>
+          <div class="pkt bad" id="pkt2">
+            <div class="ph"><span>不明な送信元 — 形の合わないデータ</span><span>12:04:58</span></div>
+            <pre>{ "type": <span class="badkey">"exec"</span>, "cmd": <span class="badkey">"..."</span> }</pre>
+            <div class="verdict">✕ 契約外のデータ — 拒否しました</div>
+          </div>
+          <div class="pkt ok" id="pkt3">
+            <div class="ph"><span>端末B — 作業完了の記録</span><span>12:05:36</span></div>
+            <pre>{ "type": "finish", "task": "バナー", "at": "12:05" }</pre>
+            <div class="verdict">✓ 契約に適合 — 受理しました</div>
+          </div>
+        </div>
+        <div class="cxr" id="schema"><span class="cm">// 通信契約（JSON Schema）</span><br>{<br>&nbsp;&nbsp;<span class="k">"type"</span>: <span class="s">"object"</span>,<br>&nbsp;&nbsp;<span class="k">"required"</span>: [<span class="s">"type"</span>, <span class="s">"task"</span>, <span class="s">"at"</span>],<br>&nbsp;&nbsp;<span class="k">"properties"</span>: {<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="k">"type"</span>: { <span class="k">"enum"</span>: [<span class="s">"start"</span>, <span class="s">"finish"</span>] },<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="k">"task"</span>: { <span class="k">"type"</span>: <span class="s">"string"</span> },<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="k">"at"</span>:   { <span class="k">"type"</span>: <span class="s">"string"</span> }<br>&nbsp;&nbsp;},<br>&nbsp;&nbsp;<span class="k">"additionalProperties"</span>: <span class="s">false</span><br>}</div>
+      </div>
+      <div class="anno" style="left:44px;bottom:56px" id="anno-schema">JSON Schema — 通信契約を固定</div>
+      <div class="anno err" style="left:420px;bottom:56px" id="anno-deny">権限のない通信は拒否</div>
+    </div>
+
+  </div>
+</div>
+<div class="caption">イメージ（実際の画面ではありません）</div>
+</div>
+<script src="vlib.js"></script>
+<script>
+// scene 1 — kanban fills, then one card moves to done
+$all('[data-k]').forEach((c,i)=> show(c, 500 + i*180));
+at(2400, ()=>{
+  // count-up progress
+  const ring = $('#ringfg'), pct = $('#pct');
+  let p = 0;
+  const iv = setInterval(()=>{ p+=2; if(p>62){clearInterval(iv);return;} pct.textContent=p; ring.style.strokeDashoffset = 132 - 132*p/100; }, 40);
+});
+// move card mv1 from doing to done
+at(4200, ()=>{
+  const card = $('#mv1'), done = $('#c-done');
+  const r1 = card.getBoundingClientRect();
+  card.style.transition='transform .7s cubic-bezier(.2,0,0,1)';
+  card.style.transform='translate(260px, 60px)';
+  card.style.zIndex=10;
+});
+at(5000, ()=>{
+  const card = $('#mv1');
+  card.style.transition='none'; card.style.transform='none';
+  card.classList.add('done-c');
+  card.querySelector('.meta span:last-child').textContent='✓ 完了';
+  $('#c-done').appendChild(card);
+  $('#c-doing .cnt').textContent='1';
+  $('#c-done .cnt').textContent='4';
+  $('#pct').textContent='68';
+  $('#ringfg').style.strokeDashoffset = 132 - 132*68/100;
+});
+anno('#anno-realtime', 1500, 2800);
+
+// scene 2 — contract
+scene('contract', 7600);
+show('#pkt1', 8200);
+show('#pkt2', 9600);
+show('#pkt3', 11600);
+anno('#anno-schema', 8400, 2800);
+anno('#anno-deny', 9800, 3000);
+run();
+</script>
+</body>
+</html>

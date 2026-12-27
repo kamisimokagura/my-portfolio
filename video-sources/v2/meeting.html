@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="vlib.css">
+<style>
+  .mw { display:flex; gap:20px; flex:1; min-height:0; }
+  .lpane { flex:1.5; display:flex; flex-direction:column; gap:14px; min-width:0; }
+  .wavebox { background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:16px 18px; display:flex; align-items:center; gap:14px; }
+  .wave { display:flex; align-items:center; gap:3px; height:44px; flex:1; }
+  .wave i { width:4px; background:var(--acc); border-radius:2px; height:6px; transition:height .18s; }
+  .live { display:flex; align-items:center; gap:7px; font-size:12px; color:var(--err); font-weight:700; }
+  .live::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--err); animation:blink2 1.2s infinite; }
+  @keyframes blink2 { 50%{opacity:.3} }
+  .transcript { flex:1; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:16px 18px; overflow:hidden; display:flex; flex-direction:column; gap:10px; }
+  .transcript .th { font-size:12px; color:var(--mut); letter-spacing:.05em; padding-bottom:8px; border-bottom:1px solid var(--line); }
+  .utt { font-size:14px; line-height:1.6; opacity:0; transform:translateY(6px); }
+  .utt .who { font-weight:700; margin-right:8px; }
+  .utt.cust .who { color:var(--acc2); }
+  .utt.sales .who { color:var(--ok); }
+  .utt .partial { color:var(--mut); }
+  .rpane { flex:1; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:16px 18px; display:flex; flex-direction:column; gap:10px; }
+  .rpane .rh { font-size:13px; font-weight:700; color:var(--ink); padding-bottom:8px; border-bottom:1px solid var(--line); }
+  .sugg { background:var(--accbg); border:1px solid var(--acc); border-radius:9px; padding:11px 14px; opacity:0; transform:translateX(14px); }
+  .sugg .st { font-size:13px; color:var(--acc2); font-weight:600; line-height:1.5; }
+  .sugg .sw { font-size:11px; color:var(--mut); margin-top:4px; }
+  .sugg .use { display:inline-block; margin-top:7px; font-size:10.5px; color:var(--acc2); border:1px solid var(--acc); border-radius:4px; padding:2px 8px; }
+</style>
+</head>
+<body>
+<div class="stage">
+<div class="win">
+  <div class="chrome"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="ctitle">商談を支援するリアルタイムAIツール（試作）</span></div>
+  <div class="vbody">
+    <div class="scene" data-scene="main">
+      <div class="mw">
+        <div class="lpane">
+          <div class="wavebox">
+            <span class="live">REC</span>
+            <div class="wave" id="wave"></div>
+          </div>
+          <div class="transcript">
+            <div class="th">文字起こし — リアルタイム</div>
+            <div class="utt cust" data-u><span class="who">お客様</span>いまの運用だと、月末の集計に時間がかかっていて…</div>
+            <div class="utt sales" data-u><span class="who">営業</span>集計は担当の方が手作業で、という形ですか？</div>
+            <div class="utt cust" data-u><span class="who">お客様</span>そうです。2日くらいかかるので、できれば自動化したいですね</div>
+            <div class="utt sales" data-u><span class="who">営業</span>ありがとうございます。似た事例だと…</div>
+          </div>
+        </div>
+        <div class="rpane">
+          <div class="rh">次に話す内容の候補</div>
+          <div class="sugg" data-s><div class="st">集計作業の自動化事例を紹介する</div><div class="sw">話題「月末の集計」への応答として</div></div>
+          <div class="sugg" data-s><div class="st">導入までの期間とサポート体制を伝える</div><div class="sw">「できますか？」の気配を検知</div></div>
+          <div class="sugg" data-s><div class="st">予算感を確認する質問を提案</div><div class="sw">商談の次段階へ進むタイミング</div></div>
+        </div>
+      </div>
+      <div class="anno" style="left:44px;top:32px" id="anno-gemini">Gemini Live API — ストリームで即時処理</div>
+      <div class="anno plain" style="right:44px;bottom:36px" id="anno-proto">試作 — 本番運用はしていません</div>
+    </div>
+  </div>
+</div>
+<div class="caption">イメージ（実際の画面ではありません）</div>
+</div>
+<script src="vlib.js"></script>
+<script>
+scene('main', 100);
+// waveform bars animate continuously
+const wave = $('#wave');
+for(let i=0;i<42;i++){ const b=document.createElement('i'); wave.appendChild(b); }
+const bars=[...wave.children];
+setInterval(()=>{ bars.forEach((b,i)=>{ b.style.height = (5 + Math.random()*34) + 'px'; }); }, 160);
+// utterances appear in cadence
+const utts = $all('[data-u]');
+show(utts[0], 1200);
+show(utts[1], 4200);
+show(utts[2], 7400);
+show(utts[3], 10600);
+// suggestions pop after relevant speech
+show($all('[data-s]')[0], 8300);
+show($all('[data-s]')[1], 11600);
+show($all('[data-s]')[2], 13900);
+anno('#anno-gemini', 1800, 3000);
+anno('#anno-proto', 12000, 3400);
+run();
+</script>
+</body>
+</html>

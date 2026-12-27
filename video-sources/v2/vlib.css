@@ -1,0 +1,37 @@
+/* shared visual language for concept videos — midnight edition, matches kamikagura.com */
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --bg:#0B0D11; --panel:#13171E; --panel2:#1A1F28; --panel3:#212834;
+  --line:#2B333F; --line2:#3D4756;
+  --ink:#EFF3F7; --body:#B7C0CB; --mut:#7E8A98;
+  --acc:#5E96F5; --acc2:#8FB4F8; --accbg:#16233C;
+  --ok:#4CC38A; --okbg:#0F2A1E; --err:#F16A5C; --errbg:#331512; --warn:#E5A13D;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+html,body { width:1280px; height:720px; overflow:hidden; }
+body { background:var(--bg); font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif; color:var(--body); }
+.stage { position:relative; width:1280px; height:720px; display:flex; align-items:center; justify-content:center; }
+.win { width:1180px; height:660px; background:var(--panel); border-radius:12px; border:1px solid var(--line); overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,.65); display:flex; flex-direction:column; }
+.chrome { height:44px; background:var(--panel2); display:flex; align-items:center; padding:0 18px; gap:8px; border-bottom:1px solid var(--line); flex-shrink:0; }
+.dot { width:12px; height:12px; border-radius:50%; }
+.dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+.ctitle { flex:1; text-align:center; color:var(--mut); font-size:13px; margin-right:60px; }
+.vbody { flex:1; position:relative; min-height:0; display:flex; }
+
+/* scenes — layered, crossfading */
+.scene { position:absolute; inset:0; padding:24px 28px; opacity:0; display:flex; flex-direction:column; }
+
+/* annotation chips — the tech shows itself */
+.anno { position:absolute; display:flex; align-items:center; gap:7px; background:rgba(22,35,60,.92); border:1px solid var(--acc); color:var(--acc2); font-size:12.5px; padding:6px 12px; border-radius:6px; opacity:0; transform:translateY(6px); z-index:20; box-shadow:0 4px 16px rgba(0,0,0,.5); font-weight:600; }
+.anno::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--acc); }
+.anno.ok { background:rgba(15,42,30,.92); border-color:var(--ok); color:var(--ok); }
+.anno.ok::before { background:var(--ok); }
+.anno.err { background:rgba(51,21,18,.92); border-color:var(--err); color:var(--err); }
+.anno.err::before { background:var(--err); }
+.anno.plain { background:rgba(26,31,40,.94); border-color:var(--line2); color:var(--body); }
+.anno.plain::before { background:var(--line2); }
+
+.caption { position:absolute; right:16px; bottom:10px; color:#4d5560; font-size:11px; z-index:30; }
+.vtitle { color:var(--ink); font-size:17px; font-weight:700; }
+.vsub { color:var(--mut); font-size:12.5px; }
+.hr { height:1px; background:var(--line); }

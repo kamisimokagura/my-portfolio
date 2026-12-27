@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="vlib.css">
+<style>
+  .term { flex:1; background:#0a0c10; border:1px solid var(--line); border-radius:10px; margin:4px; padding:20px 24px; font-family:var(--mono); font-size:14px; line-height:1.85; color:var(--body); overflow:hidden; position:relative; }
+  .term .p { color:var(--acc); }
+  .term .ok { color:var(--ok); }
+  .term .err { color:var(--err); }
+  .term .dim { color:var(--mut); }
+  .term .warn { color:var(--warn); }
+  .tline { opacity:0; }
+  .phase { display:inline-block; padding:0 8px; border-radius:4px; font-weight:700; }
+  .ph-plan { background:#1c2b45; color:var(--acc2); }
+  .ph-build { background:#2a2140; color:#b79df0; }
+  .ph-critic { background:#33261a; color:var(--warn); }
+  .ph-verify { background:#0f2a1e; color:var(--ok); }
+  .gatebox { border:1px solid var(--warn); background:#241c10; border-radius:8px; padding:12px 16px; margin-top:8px; opacity:0; transform:translateY(8px); }
+  .gatebox .gq { color:var(--warn); font-weight:700; }
+  .cursorT { display:inline-block; width:8px; height:16px; background:var(--body); vertical-align:middle; animation:blink 1s steps(1) infinite; }
+  @keyframes blink { 50%{opacity:0} }
+  .treewrap { position:absolute; right:24px; top:20px; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:10px 14px; font-size:12px; opacity:0; }
+  .treewrap .tw { color:var(--mut); }
+</style>
+</head>
+<body>
+<div class="stage">
+<div class="win">
+  <div class="chrome"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="ctitle">devin-harness — 境界つきAIオーケストレーション</span></div>
+  <div class="vbody">
+    <div class="scene" data-scene="main" style="padding:18px 24px">
+      <div class="term" id="term">
+        <div class="tline" data-l><span class="p">$</span> devin-harness run mission.packet.yaml</div>
+        <div class="tline" data-l><span class="dim">境界を検査しています… 書き込み許可: src/ のみ・外部操作: 承認必須</span></div>
+        <div class="tline" data-l>&nbsp;</div>
+        <div class="tline" data-l><span class="phase ph-plan">PLAN</span> タスクを 4 つの作業単位に分解しました</div>
+        <div class="tline" data-l>&nbsp;</div>
+        <div class="tline" data-l><span class="phase ph-build">BUILD</span> worktree を作成: <span class="dim">.harness/wt/unit-1</span></div>
+        <div class="tline" data-l><span class="phase ph-build">BUILD</span> 実装しています… <span class="dim">src/auth.ts, src/api.ts</span></div>
+        <div class="tline" data-l><span class="err">✕ 範囲外への書き込みを検出 — 停止しました</span> <span class="dim">docs/private.md</span></div>
+        <div class="tline" data-l>&nbsp;</div>
+        <div class="tline" data-l><span class="phase ph-critic">CRITIC</span> 成果を点検: 境界違反 0・テスト未実行 1</div>
+        <div class="tline" data-l><span class="phase ph-verify">VERIFY</span> テストを実行しています…</div>
+        <div class="tline" data-l><span class="ok">✓ 116/116 件のテストが通りました</span></div>
+        <div class="tline" data-l>&nbsp;</div>
+        <div class="gatebox" id="gate">
+          <span class="gq">承認ゲート</span> — 外部への公開操作を実行しようとしています<br>
+          <span class="dim">人の承認が必要です。</span> <span id="yn" class="warn">[y/N]</span> <span class="cursorT"></span>
+        </div>
+        <div class="tline" data-l id="approved"><span class="ok">✓ 承認されました — 公開を続行します</span></div>
+        <div class="tline" data-l><span class="dim">実行記録: audit/2026-11-run-04.jsonl に保存</span></div>
+        <div class="treewrap" id="tree"><span class="tw">worktree 分離</span><br>main ─┬─ unit-1 ✓<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├─ unit-2 ✓<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└─ unit-3 …</div>
+      </div>
+      <div class="anno" style="left:40px;top:36px" id="anno-bound">範囲外の書き込みを止める</div>
+      <div class="anno" style="left:40px;bottom:40px" id="anno-approve">取り消せない操作は人の承認が必要</div>
+    </div>
+  </div>
+</div>
+<div class="caption">イメージ（実際の画面ではありません）</div>
+</div>
+<script src="vlib.js"></script>
+<script>
+scene('main', 100);
+const lines = $all('[data-l]');
+lines.forEach((l,i)=> show(l, 400 + i*620, 200));
+show('#tree', 400 + 5*620);
+show('#gate', 400 + 13*620);
+at(400 + 13*620 + 1500, ()=>{ $('#yn').textContent='y'; $('#yn').style.color='var(--ok)'; });
+anno('#anno-bound', 400 + 7*620, 3200);
+anno('#anno-approve', 400 + 13*620 + 600, 3600);
+run();
+</script>
+</body>
+</html>

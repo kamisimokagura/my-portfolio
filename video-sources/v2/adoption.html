@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="vlib.css">
+<style>
+  .aw { display:flex; gap:18px; flex:1; min-height:0; }
+  .feedp { flex:1; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:14px 16px; display:flex; flex-direction:column; }
+  .feedp .fh { font-size:13px; font-weight:700; color:var(--ink); padding-bottom:9px; border-bottom:1px solid var(--line); margin-bottom:9px; display:flex; justify-content:space-between; }
+  .feedp .fh .live2 { color:var(--ok); font-size:10.5px; font-weight:400; }
+  .post { border:1px solid var(--line2); border-radius:8px; padding:10px 12px; margin-bottom:8px; opacity:0; transform:translateY(8px); background:var(--panel3); }
+  .post .pt { font-size:12.5px; color:var(--ink); font-weight:600; }
+  .post .ps { font-size:10.5px; color:var(--mut); margin-top:3px; display:flex; justify-content:space-between; }
+  .post .src-official { color:var(--acc2); }
+  .post.verified { border-color:var(--ok); }
+  .post .vmark { color:var(--ok); font-weight:700; font-size:11px; margin-top:4px; opacity:0; }
+  .docp { flex:1.25; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:14px 16px; display:flex; flex-direction:column; }
+  .docp .dh2 { font-size:13px; font-weight:700; color:var(--ink); padding-bottom:9px; border-bottom:1px solid var(--line); margin-bottom:10px; }
+  .doc { flex:1; background:#fff; border-radius:8px; padding:18px 20px; color:#222; position:relative; overflow:hidden; opacity:0; transform:scale(.96); }
+  .doc .dt1 { font-size:15px; font-weight:700; color:#111; margin-bottom:10px; }
+  .docline { height:8px; background:#e4e7ec; border-radius:3px; margin-bottom:8px; opacity:0; }
+  .docfig { margin:10px auto; width:78%; opacity:0; transform:translateY(6px); }
+  .docnote { font-size:10px; color:#888; text-align:center; margin-top:2px; }
+  .sharebar { display:flex; gap:8px; margin-top:10px; opacity:0; }
+  .sharebar .sh2 { flex:1; background:var(--panel3); border:1px solid var(--line2); border-radius:7px; padding:8px 10px; font-size:11.5px; color:var(--body); text-align:center; }
+  .sharebar .sh2.sent { border-color:var(--ok); color:var(--ok); }
+</style>
+</head>
+<body>
+<div class="stage">
+<div class="win">
+  <div class="chrome"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="ctitle">社内の生成AI活用推進</span></div>
+  <div class="vbody">
+    <div class="scene" data-scene="main">
+      <div class="aw">
+        <div class="feedp">
+          <div class="fh">一次情報の確認<span class="live2">公開当日にチェック</span></div>
+          <div class="post" data-p><div class="pt">新しいAIモデルが公式発表</div><div class="ps"><span class="src-official">✓ 公式ブログ（一次情報）</span><span>09:12</span></div><div class="vmark">✓ 自分の環境で動作確認済み</div></div>
+          <div class="post" data-p><div class="pt">開発ツールに新機能 — 仕様を確認</div><div class="ps"><span class="src-official">✓ 公式ドキュメント</span><span>10:40</span></div><div class="vmark">✓ 自分の環境で動作確認済み</div></div>
+          <div class="post" data-p><div class="pt">SNSで流れてきた噂 — 一次情報なし</div><div class="ps"><span>✕ 共有しない判断</span><span>11:05</span></div></div>
+        </div>
+        <div class="docp">
+          <div class="dh2">図解と手順書に落とし込む</div>
+          <div class="doc" id="doc">
+            <div class="dt1">はじめてのAI活用 — 今週の新機能と使い方</div>
+            <div class="docline" style="width:92%" data-dl></div>
+            <div class="docline" style="width:85%" data-dl></div>
+            <svg class="docfig" viewBox="0 0 300 110" data-dl>
+              <rect x="8" y="30" width="80" height="44" rx="6" fill="#E9F0FF" stroke="#174EB6" stroke-width="1.5"/>
+              <text x="48" y="56" font-size="12" text-anchor="middle" fill="#174EB6" font-weight="bold">入力</text>
+              <rect x="112" y="30" width="80" height="44" rx="6" fill="#E9F0FF" stroke="#174EB6" stroke-width="1.5"/>
+              <text x="152" y="56" font-size="12" text-anchor="middle" fill="#174EB6" font-weight="bold">AI</text>
+              <rect x="216" y="30" width="80" height="44" rx="6" fill="#E9F0FF" stroke="#174EB6" stroke-width="1.5"/>
+              <text x="256" y="56" font-size="12" text-anchor="middle" fill="#174EB6" font-weight="bold">確認して使う</text>
+              <path d="M 90 52 h 18 M 104 48 l 6 4 -6 4" stroke="#174EB6" fill="none" stroke-width="1.5"/>
+              <path d="M 194 52 h 18 M 208 48 l 6 4 -6 4" stroke="#174EB6" fill="none" stroke-width="1.5"/>
+            </svg>
+            <div class="docnote">初めての人向けの図解</div>
+            <div class="docline" style="width:88%;margin-top:10px" data-dl></div>
+            <div class="docline" style="width:70%" data-dl></div>
+          </div>
+          <div class="sharebar" id="sharebar">
+            <div class="sh2" data-sh>営業部署へ共有</div>
+            <div class="sh2" data-sh>開発部署へ共有</div>
+            <div class="sh2" data-sh>全社チャンネルへ投稿</div>
+          </div>
+        </div>
+      </div>
+      <div class="anno" style="left:44px;top:32px" id="anno-primary">公式発表・一次情報を確かめてから</div>
+      <div class="anno ok" style="right:60px;top:32px" id="anno-dist">部署に合わせた形で届ける</div>
+    </div>
+  </div>
+</div>
+<div class="caption">イメージ（実際の画面ではありません）</div>
+</div>
+<script src="vlib.js"></script>
+<script>
+scene('main', 100);
+const posts = $all('[data-p]');
+posts.forEach((p,i)=> show(p, 500 + i*700));
+// verification marks appear
+at(2000, ()=>{ posts[0].classList.add('verified'); posts[0].querySelector('.vmark').style.transition='opacity .4s'; posts[0].querySelector('.vmark').style.opacity=1; });
+at(3300, ()=>{ posts[1].classList.add('verified'); posts[1].querySelector('.vmark').style.transition='opacity .4s'; posts[1].querySelector('.vmark').style.opacity=1; });
+anno('#anno-primary', 1500, 3000);
+// document composes
+show('#doc', 4400, 500);
+$all('[data-dl]').forEach((l,i)=> show(l, 5100 + i*400, 300));
+// share
+show('#sharebar', 8900);
+$all('[data-sh]').forEach((s,i)=> at(9500 + i*700, ()=>{ s.classList.add('sent'); s.textContent='✓ '+s.textContent; }));
+anno('#anno-dist', 9500, 3000);
+run();
+</script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="vlib.css">
+<style>
+  .nw { display:flex; gap:18px; flex:1; min-height:0; }
+  .tl-pane { flex:1.1; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:15px 17px; display:flex; flex-direction:column; }
+  .tl-pane .ph2 { font-size:13px; font-weight:700; color:var(--ink); padding-bottom:9px; border-bottom:1px solid var(--line); margin-bottom:10px; }
+  .slots { flex:1; display:flex; flex-direction:column; gap:5px; overflow:hidden; }
+  .slot { display:flex; gap:10px; align-items:center; font-size:12px; opacity:0; transform:translateX(-10px); }
+  .slot .tm { color:var(--mut); font-variant-numeric:tabular-nums; width:44px; flex-shrink:0; font-family:var(--mono); font-size:11px; }
+  .slot .act { flex:1; background:var(--panel3); border:1px solid var(--line2); border-radius:6px; padding:6px 10px; color:var(--body); white-space:nowrap; overflow:hidden; }
+  .slot .act.busy { border-color:var(--acc); color:var(--ink); }
+  .rpane { flex:1.35; display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .draftp { flex:1; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:16px 18px; overflow:hidden; }
+  .draftp .dh { display:flex; justify-content:space-between; align-items:center; padding-bottom:9px; border-bottom:1px solid var(--line); margin-bottom:11px; }
+  .draftp .dh b { font-size:13.5px; color:var(--ink); }
+  .draftp .dh .auto { font-size:10.5px; color:var(--acc2); background:var(--accbg); border:1px solid var(--acc); padding:2px 8px; border-radius:4px; }
+  .drow { display:flex; gap:12px; padding:7px 0; border-bottom:1px solid var(--line); font-size:12.5px; opacity:0; transform:translateY(6px); align-items:baseline; }
+  .drow .dt { color:var(--mut); font-family:var(--mono); font-size:11px; width:86px; flex-shrink:0; }
+  .drow .dc { color:var(--ink); flex:1; }
+  .drow .dt2 { color:var(--acc2); font-size:10.5px; white-space:nowrap; }
+  .confirm { display:flex; align-items:center; gap:12px; background:var(--panel2); border:1px solid var(--line); border-radius:9px; padding:11px 15px; opacity:0; transform:translateY(8px); }
+  .cbx { width:20px; height:20px; border:2px solid var(--line2); border-radius:5px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:13px; transition:all .3s; flex-shrink:0; }
+  .cbx.on { background:var(--ok); border-color:var(--ok); }
+  .confirm .ct { font-size:12.5px; color:var(--body); }
+  .sbtn2 { margin-left:auto; background:var(--acc); color:#fff; font-weight:700; font-size:12.5px; padding:8px 16px; border-radius:7px; opacity:.35; transition:opacity .3s; }
+  .sbtn2.ready { opacity:1; }
+  .sheet { background:var(--panel2); border:1px solid var(--line); border-radius:9px; padding:10px 14px; font-family:var(--mono); font-size:11.5px; opacity:0; }
+  .sheet .sh { color:var(--ok); font-size:10.5px; margin-bottom:5px; font-weight:700; }
+  .sheet table { border-collapse:collapse; width:100%; }
+  .sheet td { border:1px solid var(--line); padding:3px 8px; color:var(--body); }
+  .sheet td.hd { color:var(--mut); background:var(--panel3); }
+  .sheet td.fill { background:rgba(76,195,138,.13); color:var(--ink); }
+</style>
+</head>
+<body>
+<div class="stage">
+<div class="win">
+  <div class="chrome"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="ctitle">勤怠・日報の自動記録アプリ</span></div>
+  <div class="vbody">
+    <div class="scene" data-scene="main">
+      <div class="nw">
+        <div class="tl-pane">
+          <div class="ph2">PC上の作業記録 — 30分ごとに集約</div>
+          <div class="slots" id="slots"></div>
+        </div>
+        <div class="rpane">
+          <div class="draftp">
+            <div class="dh"><b>日報の下書き — 2026-08-14（木）</b><span class="auto">自動生成</span></div>
+            <div class="drow" data-d><span class="dt">09:00–10:30</span><span class="dc">検索アプリの投票集計まわりを実装</span><span class="dt2">開発</span></div>
+            <div class="drow" data-d><span class="dt">10:30–12:00</span><span class="dc">テストの追加とレビュー対応</span><span class="dt2">開発</span></div>
+            <div class="drow" data-d><span class="dt">13:00–14:30</span><span class="dc">週次ミーティング・共有資料づくり</span><span class="dt2">MTG</span></div>
+            <div class="drow" data-d><span class="dt">14:30–17:00</span><span class="dc">可視化アプリの通信契約を設計</span><span class="dt2">開発</span></div>
+          </div>
+          <div class="confirm" id="confirm">
+            <span class="cbx" id="cbx"></span>
+            <span class="ct">内容を確認しました — 書き込む前に必ず人が確認します</span>
+            <span class="sbtn2" id="wbtn">スプレッドシートに書き込む</span>
+          </div>
+          <div class="sheet" id="sheet">
+            <div class="sh">Google Sheets — 勤怠日報 2026-08</div>
+            <table><tr><td class="hd">日付</td><td class="hd">時間帯</td><td class="hd">内容</td></tr><tr><td>8/14</td><td class="fill">09:00–10:30</td><td class="fill">検索アプリの投票集計まわり…</td></tr></table>
+          </div>
+        </div>
+      </div>
+      <div class="anno" style="left:44px;top:32px" id="anno-sheets">Google Sheets API — 読み書き連携</div>
+      <div class="anno ok" style="left:330px;top:32px" id="anno-tests">数百本の自動テストで誤書き込みを防止</div>
+    </div>
+  </div>
+</div>
+<div class="caption">イメージ（実際の画面ではありません）</div>
+</div>
+<script src="vlib.js"></script>
+<script>
+scene('main', 100);
+// activity slots fill in
+const acts = [
+  ['09:00','エディタ — vote/page.tsx'], ['09:30','エディタ — redis.ts'], ['10:00','ターミナル — vitest run'],
+  ['10:30','PRレビュー — GitHub'], ['11:00','エディタ — test修正'], ['11:30','ドキュメント閲覧'],
+  ['13:00','Meet — 週次ミーティング'], ['13:30','スライド編集'], ['14:00','エディタ — schema.ts'],
+];
+const slots = $('#slots');
+acts.forEach(([tm, act], i)=>{
+  const d=document.createElement('div');
+  d.className='slot';
+  d.innerHTML=`<span class="tm">${tm}</span><span class="act busy">${act}</span>`;
+  slots.appendChild(d);
+  show(d, 400 + i*300);
+});
+// draft rows generate
+$all('[data-d]').forEach((r,i)=> show(r, 3800 + i*600));
+anno('#anno-tests', 4200, 3000);
+// human confirm
+show('#confirm', 7200);
+at(8600, ()=>{ $('#cbx').classList.add('on'); $('#cbx').textContent='✓'; });
+at(9000, ()=> $('#wbtn').classList.add('ready'));
+// write to sheet
+at(10000, ()=>{ $('#wbtn').style.transform='scale(.94)'; });
+at(10300, ()=>{ $('#wbtn').style.transform='none'; $('#wbtn').textContent='書き込み中…'; });
+show('#sheet', 11000);
+at(12200, ()=>{ $('#wbtn').textContent='✓ 書き込みました'; $('#wbtn').style.background='var(--ok)'; });
+anno('#anno-sheets', 11000, 3000);
+run();
+</script>
+</body>
+</html>
