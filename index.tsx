@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowUpRight, Github, ChevronDown, X as Close, Lock, Play } from 'lucide-react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { ArrowUpRight, Github, ChevronDown, X as Close, Lock, Play, Pause, Check } from 'lucide-react';
 import {
   projects, KIND_LABEL, SCOPE_LABEL, aiStats, aiTimeline, aiServices, aiPractices,
   type Project, type Kind, type Scope,
@@ -13,24 +13,32 @@ const X_URL = 'https://x.com/Kagura_AL_AI';
 const GITHUB_URL = 'https://github.com/kamisimokagura';
 
 // ---------------------------------------------------------------------------
-// Design tokens — "evidence engineering": deep navy, verification green,
-// dense information, every claim backed by something visible.
+// 開発図録 — implementation of the shigure design spec v1.0.
+// Tokens reference the CSS variables in index.html.
 // ---------------------------------------------------------------------------
 
 const T = {
-  bg: '#070b14',
-  panel: '#0d1524',
-  panel2: '#111c30',
-  line: '#1c2942',
-  lineSoft: '#152034',
-  ink: '#e8eef7',
-  dim: '#93a1b8',
-  faint: '#5c6b84',
-  verify: '#34d399',
-  build: '#38bdf8',
-  ai: '#a78bfa',
-  amber: '#fbbf24',
-};
+  bg: 'var(--color-bg)',
+  panel: 'var(--color-panel)',
+  panelSubtle: 'var(--color-panel-subtle)',
+  panelHover: 'var(--color-panel-hover)',
+  media: 'var(--color-media)',
+  line: 'var(--color-line)',
+  lineSoft: 'var(--color-line-soft)',
+  lineStrong: 'var(--color-line-strong)',
+  ink: 'var(--color-ink)',
+  body: 'var(--color-body)',
+  muted: 'var(--color-muted)',
+  inverse: 'var(--color-inverse)',
+  accent: 'var(--color-accent)',
+  accentHover: 'var(--color-accent-hover)',
+  accentSubtle: 'var(--color-accent-subtle)',
+  primary: 'var(--color-primary)',
+  primaryHover: 'var(--color-primary-hover)',
+  success: 'var(--color-success)',
+  error: 'var(--color-error)',
+  scrim: 'var(--color-scrim)',
+} as const;
 
 // The X logo is not in this lucide version, so draw it.
 const XLogo = ({ size = 16 }: { size?: number }) => (
@@ -39,36 +47,20 @@ const XLogo = ({ size = 16 }: { size?: number }) => (
   </svg>
 );
 
-const SCOPE_COLOR: Record<Scope, string> = {
-  fullstack: `border-emerald-400/50 text-emerald-300`,
-  frontend: 'border-sky-400/50 text-sky-300',
-  backend: 'border-amber-400/50 text-amber-300',
-  tooling: 'border-violet-400/50 text-violet-300',
-  cms: 'border-rose-400/50 text-rose-300',
-  media: 'border-orange-400/50 text-orange-300',
-  prototype: 'border-gray-400/50 text-gray-300',
-  enablement: 'border-pink-400/50 text-pink-300',
-};
-
-const ScopeBadge = ({ scope }: { scope: Scope }) => (
-  <span className={`inline-flex items-center gap-1.5 border rounded-full px-2.5 py-0.5 text-[10px] tracking-[0.1em] uppercase ${SCOPE_COLOR[scope]}`}>
-    {SCOPE_LABEL[scope].en}
-  </span>
-);
-
 // --- Nav ---
 
 const SECTIONS = [
-  { id: 'intro', label: 'Intro' },
-  { id: 'work', label: 'Work' },
-  { id: 'ai', label: 'AI' },
-  { id: 'about', label: 'About' },
-  { id: 'contact', label: 'Contact' },
+  { id: 'intro', label: 'はじめに', short: 'はじめに' },
+  { id: 'work', label: '実績', short: '実績' },
+  { id: 'ai', label: 'AIとの歩み', short: 'AI' },
+  { id: 'about', label: '私について', short: '紹介' },
+  { id: 'contact', label: 'お問い合わせ', short: '連絡' },
 ];
 
 const scrollToId = (id: string) => (e: React.MouseEvent) => {
   e.preventDefault();
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById(id)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
 };
 
 const Nav = () => {
@@ -86,220 +78,188 @@ const Nav = () => {
   }, []);
 
   return (
-    <motion.nav
-      initial={{ opacity: 0, y: -12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6 }}
-      className="fixed top-0 left-0 w-full z-50 border-b"
-      style={{
-        background: 'rgba(7,11,20,0.82)',
-        backdropFilter: 'blur(14px)',
-        borderColor: T.lineSoft,
-      }}
+    <nav
+      className="fixed top-0 left-0 w-full z-50"
+      style={{ background: T.panel, borderBottom: `1px solid ${T.lineSoft}`, height: 'var(--nav-height)' }}
+      aria-label="サイト内ナビゲーション"
     >
-      <div className="max-w-[1400px] mx-auto px-5 md:px-10 h-14 flex justify-between items-center">
-        <a href="#intro" onClick={scrollToId('intro')} className="flex items-center gap-3 group">
-          <span className="w-7 h-7 rounded-md flex items-center justify-center text-[13px] font-bold text-black grotesk" style={{ background: T.verify }}>A</span>
-          <span className="grotesk font-bold tracking-tight text-[17px]" style={{ color: T.ink }}>AL<span style={{ color: T.verify }}>.</span></span>
-          <span className="hidden md:inline mono text-[10px] tracking-[0.18em] uppercase" style={{ color: T.faint }}>AI-driven engineer</span>
+      <div className="mx-auto px-5 md:px-8 h-full flex justify-between items-center" style={{ maxWidth: 'var(--content-max)' }}>
+        <a
+          href="#intro"
+          onClick={scrollToId('intro')}
+          className="text-2xl font-bold tracking-tight jp-display"
+          style={{ color: T.ink }}
+        >
+          AL
         </a>
-        <ul className="flex gap-1 md:gap-2 mono text-[10px] md:text-[11px] tracking-[0.14em] uppercase">
-          {SECTIONS.map((s) => (
-            <li key={s.id}>
-              <a
-                href={`#${s.id}`}
-                onClick={scrollToId(s.id)}
-                className="block px-2.5 md:px-3.5 py-2 rounded-md transition-colors"
-                style={{
-                  color: active === s.id ? T.verify : T.dim,
-                  background: active === s.id ? 'rgba(52,211,153,0.08)' : 'transparent',
-                }}
-              >
-                {s.label}
-              </a>
-            </li>
-          ))}
+        <ul className="flex items-center gap-1 md:gap-6">
+          {SECTIONS.map((s) => {
+            const isActive = active === s.id;
+            return (
+              <li key={s.id}>
+                <a
+                  href={`#${s.id}`}
+                  onClick={scrollToId(s.id)}
+                  aria-current={isActive ? 'location' : undefined}
+                  className="relative block px-1.5 md:px-1 py-2 text-[13px] md:text-sm font-medium transition-colors"
+                  style={{ color: isActive ? T.ink : T.muted, transitionDuration: 'var(--duration-fast)' }}
+                >
+                  <span className="hidden md:inline">{s.label}</span>
+                  <span className="md:hidden">{s.short}</span>
+                  <span
+                    className="absolute left-0 right-0 -bottom-[1px] h-[2px] transition-opacity"
+                    style={{
+                      background: T.accent,
+                      opacity: isActive ? 1 : 0,
+                      transitionDuration: 'var(--duration-fast)',
+                    }}
+                  />
+                </a>
+              </li>
+            );
+          })}
         </ul>
       </div>
-    </motion.nav>
+    </nav>
   );
 };
 
-// --- Hero: the build-verify loop is the signature visual ---
-// It draws his actual methodology: split the work across AI agents,
-// verify by machine, ship, feed back. Not a stock illustration — the
-// diagram IS the claim.
+// --- Hero loop diagram ---
+// Static catalogue figure: HTML text nodes on a grid, SVG draws the edges.
+// The verify step carries the blue-pencil bracket, the site's signature mark.
 
 const LoopDiagram = () => {
-  // rect-left x positions; each node box is 124 wide, 92 high, centered on y=150
-  const xs = [16, 216, 416, 616];
-  const meta = [
-    { label: '企画', sub: 'PLAN', color: T.build, note: '要件を整理する' },
-    { label: '実装', sub: 'BUILD', color: T.ai, note: 'AIに任せて並行で' },
-    { label: '検証', sub: 'VERIFY', color: T.verify, note: 'テストと機械の目' },
-    { label: '公開', sub: 'SHIP', color: T.amber, note: '本番運用まで' },
+  const steps = [
+    { key: 'plan', label: '企画', note: '要件を決める', verify: false },
+    { key: 'build', label: '実装', note: 'AIが分担する', verify: false },
+    { key: 'verify', label: '検証', note: 'テストで確認', verify: true },
+    { key: 'ship', label: '公開', note: '本番へ届ける', verify: false },
   ];
-  const y = 150;
-  const h = 92;
-  const top = y - h / 2;
-  const bottom = y + h / 2;
-  const verifyX = xs[2];
-  const buildX = xs[1];
-  const shipRight = xs[3] + 124;
-  const planCenter = xs[0] + 62;
   return (
-    <div className="relative w-full select-none" aria-hidden="true">
-      <svg viewBox="0 0 756 300" className="w-full">
-        <defs>
-          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-            <path d="M 0 0 L 10 5 L 0 10 z" fill={T.line} />
-          </marker>
-          <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-            <path d="M 0 0 L 10 5 L 0 10 z" fill={T.verify} />
-          </marker>
-          <marker id="arrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-            <path d="M 0 0 L 10 5 L 0 10 z" fill="#f87171" />
-          </marker>
-        </defs>
+    <figure aria-labelledby="loop-caption" className="w-full">
+      <figcaption id="loop-caption" className="type-caption mb-4" style={{ color: T.muted }}>
+        開発の進め方
+      </figcaption>
+      <div className="border-t border-b py-8 md:py-10" style={{ borderColor: T.line }}>
+        {/* horizontal flow — desktop */}
+        <ol className="hidden md:grid grid-cols-4 gap-6 relative" aria-label="開発工程">
+          {/* forward arrows drawn as absolutely positioned svg behind nodes */}
+          <svg className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 100 100">
+            {[12.5, 37.5, 62.5].map((x) => (
+              <g key={x}>
+                <line x1={x + 8} y1="26" x2={x + 17} y2="26" stroke="var(--color-line-strong)" strokeWidth="0.5" vectorEffect="non-scaling-stroke" />
+                <path d={`M ${x + 17} 26 l -2 -1.2 v 2.4 z`} fill="var(--color-line-strong)" />
+              </g>
+            ))}
+          </svg>
+          {steps.map((s) => (
+            <li key={s.key} className="relative text-center">
+              <div
+                className={`inline-block px-6 py-4 min-w-[120px] ${s.verify ? 'verify-bracket' : ''}`}
+                style={s.verify ? {} : { border: `1px solid ${T.line}`, borderRadius: 'var(--radius-sm)', background: T.panel }}
+              >
+                <p className="text-xl font-bold jp-display" style={{ color: s.verify ? T.accent : T.ink }}>{s.label}</p>
+                <p className="type-caption mt-1" style={{ color: s.verify ? T.accent : T.muted }}>{s.note}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
 
-        {/* forward edges */}
-        {[0, 1, 2].map((i) => (
-          <line key={`e${i}`} x1={xs[i] + 124} y1={y} x2={xs[i + 1] - 8} y2={y} stroke={T.line} strokeWidth="1.5" markerEnd="url(#arr)" />
-        ))}
+        {/* vertical flow — mobile */}
+        <ol className="md:hidden space-y-0 relative" aria-label="開発工程">
+          {steps.map((s, i) => (
+            <li key={s.key} className="flex items-stretch gap-4">
+              <div className="flex flex-col items-center w-6 shrink-0">
+                <span className="w-2 h-2 rounded-full mt-5" style={{ background: s.verify ? T.accent : T.lineStrong }} />
+                {i < steps.length - 1 && <span className="flex-1 w-px" style={{ background: T.lineStrong }} />}
+              </div>
+              <div
+                className={`flex-1 mb-4 px-4 py-3 ${s.verify ? 'verify-bracket' : ''}`}
+                style={s.verify ? {} : { border: `1px solid ${T.line}`, borderRadius: 'var(--radius-sm)', background: T.panel }}
+              >
+                <p className="text-base font-bold jp-display" style={{ color: s.verify ? T.accent : T.ink }}>
+                  {s.label}
+                  <span className="type-caption font-normal ml-3" style={{ color: s.verify ? T.accent : T.muted }}>{s.note}</span>
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
 
-        {/* feedback: verify -> build (fix loop) */}
-        <path
-          d={`M ${verifyX + 62} ${bottom} C ${verifyX + 62} ${bottom + 48} ${buildX + 62} ${bottom + 48} ${buildX + 62} ${bottom + 4}`}
-          fill="none" stroke="#f87171" strokeWidth="1.5" strokeDasharray="4 5" opacity="0.75" markerEnd="url(#arrR)"
-        />
-        <text x={(verifyX + buildX) / 2 + 62} y={bottom + 42} textAnchor="middle" fontSize="10" fill="#f87171" opacity="0.9" fontFamily="ui-monospace,monospace">fail → 直して再検証</text>
-
-        {/* feedback: ship -> plan (operations) */}
-        <path
-          d={`M ${xs[3] + 62} ${bottom} C ${xs[3] + 62} 288 ${planCenter} 288 ${planCenter} ${bottom + 4}`}
-          fill="none" stroke={T.verify} strokeWidth="1.5" strokeDasharray="4 5" opacity="0.6" markerEnd="url(#arrG)"
-        />
-        <text x="378" y="282" textAnchor="middle" fontSize="10" fill={T.verify} opacity="0.9" fontFamily="ui-monospace,monospace">運用で見つけた要望を次の企画へ</text>
-
-        {/* flowing particles along the forward path */}
-        {[0, 1.3, 2.6].map((begin) => (
-          <circle key={begin} r="3.5" fill={T.build} opacity="0.9">
-            <animateMotion dur="4s" begin={`${begin}s`} repeatCount="indefinite" path={`M ${xs[0] + 124} ${y} L ${shipRight - 6} ${y}`} />
-          </circle>
-        ))}
-        {/* red particle on fix loop */}
-        <circle r="3" fill="#f87171" opacity="0.8">
-          <animateMotion dur="3s" begin="0.8s" repeatCount="indefinite" path={`M ${verifyX + 62} ${bottom} C ${verifyX + 62} ${bottom + 48} ${buildX + 62} ${bottom + 48} ${buildX + 62} ${bottom + 4}`} />
-        </circle>
-
-        {/* nodes */}
-        {meta.map((n, i) => (
-          <g key={n.sub}>
-            <rect x={xs[i]} y={top} width={124} height={h} rx="12" fill={T.panel} stroke={T.line} strokeWidth="1.5" />
-            <rect x={xs[i]} y={top} width={124} height={h} rx="12" fill="none" stroke={n.color} strokeWidth="1.5" opacity="0.45" />
-            <text x={xs[i] + 62} y={top + 32} textAnchor="middle" fontSize="19" fontWeight="700" fill={n.color} fontFamily="'Zen Kaku Gothic New',sans-serif">{n.label}</text>
-            <text x={xs[i] + 62} y={top + 52} textAnchor="middle" fontSize="10" letterSpacing="2" fill={T.faint} fontFamily="ui-monospace,monospace">{n.sub}</text>
-            <text x={xs[i] + 62} y={top + 75} textAnchor="middle" fontSize="10.5" fill={T.dim} fontFamily="'Zen Kaku Gothic New',sans-serif">{n.note}</text>
-          </g>
-        ))}
-
-        {/* parallel-agent lanes inside BUILD */}
-        {[0, 1, 2].map((i) => (
-          <circle key={i} cx={buildX + 37 + i * 25} cy={top + 10} r="2.5" fill={T.ai}>
-            <animate attributeName="opacity" values="1;0.2;1" dur={`${1.1 + i * 0.35}s`} repeatCount="indefinite" />
-          </circle>
-        ))}
-      </svg>
-      <p className="mono text-center text-[10px] tracking-[0.2em] uppercase mt-1" style={{ color: T.faint }}>
-        AIが作る — 機械が確かめる — 私は判断する
+        {/* feedback paths — static lines with captions */}
+        <div className="mt-6 space-y-2">
+          <p className="type-caption flex items-center gap-2" style={{ color: T.accent }}>
+            <svg width="28" height="10" viewBox="0 0 28 10" aria-hidden="true" className="shrink-0">
+              <path d="M 28 5 H 6 M 10 1 L 6 5 l 4 4" fill="none" stroke="var(--color-accent)" strokeWidth="1.5" />
+            </svg>
+            検証で問題が見つかれば、実装へ戻って修正し、もう一度検証する
+          </p>
+          <p className="type-caption flex items-center gap-2" style={{ color: T.muted }}>
+            <svg width="28" height="10" viewBox="0 0 28 10" aria-hidden="true" className="shrink-0">
+              <path d="M 28 5 H 6 M 10 1 L 6 5 l 4 4" fill="none" stroke="var(--color-line-strong)" strokeWidth="1.5" strokeDasharray="3 2" />
+            </svg>
+            運用で得た要望は、次の企画に反映する
+          </p>
+        </div>
+      </div>
+      <p className="type-caption mt-4" style={{ color: T.body }}>
+        AIに実装を任せ、検証結果を見て、私が判断する。
       </p>
-    </div>
+    </figure>
   );
 };
 
 const Hero = () => (
-  <section id="intro" className="min-h-screen w-full flex flex-col justify-center px-5 md:px-10 pt-24 pb-14 relative overflow-hidden" style={{ background: T.bg }}>
-    {/* subtle grid backdrop */}
-    <div
-      className="absolute inset-0 pointer-events-none"
-      style={{
-        backgroundImage: `linear-gradient(${T.lineSoft} 1px, transparent 1px), linear-gradient(90deg, ${T.lineSoft} 1px, transparent 1px)`,
-        backgroundSize: '72px 72px',
-        maskImage: 'radial-gradient(ellipse 90% 80% at 50% 30%, black 30%, transparent 75%)',
-        opacity: 0.5,
-      }}
-    />
-    <div className="max-w-[1400px] mx-auto w-full relative z-10 grid lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-      <div className="lg:col-span-6">
-        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2, duration: 0.7 }} className="mono text-[11px] tracking-[0.28em] uppercase mb-7 flex items-center gap-3" style={{ color: T.verify }}>
-          <span className="inline-block w-8 h-px" style={{ background: T.verify }} />
-          AL — AI駆動開発のエンジニア
-        </motion.p>
-        {['作る役と、', '確かめる役を、', '分ける。'].map((line, i) => (
-          <div key={line} className="overflow-hidden">
-            <motion.h1
-              initial={{ y: '110%' }}
-              animate={{ y: 0 }}
-              transition={{ duration: 0.9, delay: 0.25 + i * 0.12, ease: [0.16, 1, 0.3, 1] }}
-              className="text-[13.5vw] sm:text-[11vw] lg:text-[4.6rem] xl:text-[5.4rem] leading-[1.12] font-bold tracking-tight jp-display"
-              style={{ color: i === 2 ? T.verify : T.ink }}
-            >
-              {line}
-            </motion.h1>
-          </div>
-        ))}
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9, duration: 0.8 }} className="mt-8 max-w-xl">
-          <p className="text-[15px] md:text-base leading-[1.9]" style={{ color: T.dim }}>
-            複数のAIエージェントに実装を任せ、テストと検証の仕組みで裏付けを取りながら、
-            企画から本番運用まで一人で届ける。それが私の開発の形です。
-          </p>
-          <p className="mt-2.5 text-xs leading-relaxed mono" style={{ color: T.faint }}>
-            I split work across AI agents, verify by machine, and ship from idea to production.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <a href="#work" onClick={scrollToId('work')} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-bold transition-transform hover:-translate-y-0.5" style={{ background: T.verify, color: '#052e22' }}>
-              実績を見る <ChevronDown className="w-4 h-4" />
-            </a>
-            <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm border transition-colors" style={{ borderColor: T.line, color: T.dim }}>
-              <Github size={16} /> GitHub
-            </a>
-          </div>
-        </motion.div>
+  <section id="intro" className="w-full px-5 md:px-8 pb-14" style={{ background: T.bg, paddingTop: 'calc(var(--nav-height) + 48px)' }}>
+    <div className="mx-auto grid lg:grid-cols-12 gap-10 lg:gap-8 items-start" style={{ maxWidth: 'var(--content-max)' }}>
+      <div className="lg:col-span-5">
+        <p className="type-caption font-medium mb-5" style={{ color: T.muted }}>AL — AI駆動開発のエンジニア</p>
+        <h1 className="type-display">
+          <span className="block">作る役と、</span>
+          <span className="block">確かめる役を、</span>
+          <span className="block">分ける。</span>
+        </h1>
+        <p className="mt-6 max-w-md" style={{ fontSize: '1.125rem', lineHeight: 1.8, color: T.body }}>
+          複数のAIエージェントに実装を任せ、テストと検証の仕組みで裏付けを取りながら、企画から本番運用まで一人で届けます。
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <a
+            href="#work"
+            onClick={scrollToId('work')}
+            className="inline-flex items-center justify-center gap-2 px-6 text-base font-medium rounded-[5px] transition-colors"
+            style={{ background: T.primary, color: T.inverse, minHeight: 48 }}
+          >
+            実績を見る <ChevronDown className="w-4 h-4" />
+          </a>
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 px-6 text-base font-medium rounded-[5px] border transition-colors"
+            style={{ borderColor: T.lineStrong, color: T.ink, background: T.panel, minHeight: 48 }}
+          >
+            <Github size={17} /> GitHub
+          </a>
+        </div>
       </div>
 
-      <motion.div
-        initial={{ opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 0.6, duration: 1 }}
-        className="lg:col-span-6 rounded-2xl border p-5 md:p-8"
-        style={{ background: `linear-gradient(160deg, ${T.panel}, ${T.bg})`, borderColor: T.line }}
-      >
-        <div className="flex items-center justify-between mb-2">
-          <span className="mono text-[10px] tracking-[0.22em] uppercase" style={{ color: T.dim }}>how I ship — 開発の型</span>
-          <span className="flex items-center gap-1.5 mono text-[10px]" style={{ color: T.verify }}>
-            <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: T.verify }} />
-            loop running
-          </span>
-        </div>
+      <div className="lg:col-span-7 lg:pt-2">
         <LoopDiagram />
-      </motion.div>
+      </div>
     </div>
 
-    {/* stat strip */}
-    <motion.dl
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 1.1, duration: 0.8 }}
-      className="max-w-[1400px] mx-auto w-full relative z-10 mt-12 grid grid-cols-2 md:grid-cols-4 gap-px rounded-xl overflow-hidden border"
-      style={{ background: T.lineSoft, borderColor: T.line }}
+    {/* stats — a quiet rule-bound strip, no boxes */}
+    <dl
+      className="mx-auto mt-14 grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-8 border-t border-b py-7"
+      style={{ maxWidth: 'var(--content-max)', borderColor: T.line }}
     >
       {aiStats.map((s) => (
-        <div key={s.label} className="px-5 py-5" style={{ background: T.panel }}>
-          <dd className="grotesk text-3xl md:text-4xl font-bold tabular-nums" style={{ color: T.ink }}>{s.value}</dd>
-          <dd className="mt-1.5 text-[11px] leading-snug" style={{ color: T.dim }}>{s.label}</dd>
+        <div key={s.label}>
+          <dd className="numeric font-medium" style={{ fontSize: 'clamp(1.625rem, 2.5vw, 2rem)', lineHeight: 1.2, color: T.ink, letterSpacing: '-0.02em' }}>{s.value}</dd>
+          <dd className="type-caption mt-2" style={{ color: T.muted }}>{s.label}</dd>
         </div>
       ))}
-    </motion.dl>
+    </dl>
   </section>
 );
 
@@ -307,182 +267,288 @@ const Hero = () => (
 
 const KIND_ORDER: Kind[] = ['work', 'personal', 'oss', 'web', 'practice'];
 
-const KIND_COLOR: Record<Kind, string> = {
-  work: T.verify,
-  personal: T.build,
-  oss: T.ai,
-  web: T.amber,
-  practice: T.faint,
+// Global video-control context: one switchboard for every card video on the page.
+type VideoRegistry = {
+  pauseAll: () => void;
+  resumeAll: () => void;
+  allPaused: boolean;
 };
+const VideoControlContext = React.createContext<VideoRegistry>({ pauseAll: () => {}, resumeAll: () => {}, allPaused: false });
 
-// Inline media: autoplay the concept video where one exists, otherwise the
-// screenshot. Videos make the work imaginable — that is the point of this redesign.
+// Inline media with WCAG-conscious playback control.
 const CardMedia = ({ project }: { project: Project }) => {
+  const registry = React.useContext(VideoControlContext);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [userPaused, setUserPaused] = useState(false);
+  const [inView, setInView] = useState(false);
+  const reduceMotion = useReducedMotion();
+
+  // ratio-driven visibility: play at >=50% visible, pause below 25%
   useEffect(() => {
     if (!project.video || !videoRef.current) return;
     const el = videoRef.current;
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) el.play().catch(() => {});
-        else el.pause();
+        if (entry.intersectionRatio >= 0.5) setInView(true);
+        else if (entry.intersectionRatio < 0.25) setInView(false);
       },
-      { threshold: 0.25 },
+      { threshold: [0, 0.25, 0.5, 1] },
     );
     io.observe(el);
     return () => io.disconnect();
   }, [project.video]);
 
-  if (project.video) {
-    return (
-      <video
-        ref={videoRef}
-        src={project.video}
-        poster={project.image}
-        muted
-        loop
-        playsInline
-        preload="metadata"
-        className="w-full aspect-video object-cover"
-        aria-label={`${project.title} のイメージ動画`}
-      />
-    );
-  }
-  if (project.image) {
-    return <img src={project.image} alt="" loading="lazy" className="w-full aspect-video object-cover" />;
-  }
-  // projects without visuals yet: quiet placeholder in the grid texture
+  // playback state machine
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el || !project.video) return;
+    const shouldPlay = inView && !userPaused && !registry.allPaused && !reduceMotion && !document.hidden;
+    if (shouldPlay) el.play().catch(() => {});
+    else el.pause();
+  }, [inView, userPaused, registry.allPaused, reduceMotion, project.video]);
+
+  // stop everything when the tab hides
+  useEffect(() => {
+    const onVis = () => {
+      if (document.hidden) videoRef.current?.pause();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
+  const toggle = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    setUserPaused((p) => !p);
+  };
+
+  const playing = videoRef.current && !videoRef.current.paused;
+
   return (
-    <div className="w-full aspect-video flex items-center justify-center" style={{ background: `repeating-linear-gradient(45deg, ${T.panel} 0 12px, ${T.bg} 12px 24px)` }}>
-      <span className="mono text-[10px] tracking-[0.2em] uppercase" style={{ color: T.faint }}>visual in progress</span>
+    <div className="mx-3 mt-3 rounded overflow-hidden relative" style={{ aspectRatio: '16 / 9', background: T.media }}>
+      {project.video ? (
+        <>
+          <video
+            ref={videoRef}
+            src={project.video}
+            poster={project.image}
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            className="block w-full h-full object-contain"
+            aria-label={`${project.title}のイメージ動画`}
+          />
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label={userPaused ? `${project.title}の動画を再生` : `${project.title}の動画を一時停止`}
+            className="absolute bottom-2 right-2 z-10 inline-flex items-center gap-1.5 px-2.5 rounded text-xs font-medium border"
+            style={{
+              minHeight: 44,
+              minWidth: 44,
+              background: 'rgba(255,255,255,0.94)',
+              borderColor: T.line,
+              color: T.body,
+            }}
+          >
+            {userPaused || registry.allPaused ? <Play size={14} /> : <Pause size={14} />}
+            <span className="hidden sm:inline">{userPaused || registry.allPaused ? '再生' : '停止'}</span>
+          </button>
+        </>
+      ) : project.image ? (
+        <img src={project.image} alt="" loading="lazy" className="block w-full h-full object-contain" />
+      ) : (
+        <div className="w-full h-full flex items-center justify-center">
+          <span className="type-caption" style={{ color: T.muted }}>画像準備中</span>
+        </div>
+      )}
     </div>
   );
 };
 
-const ProjectCard: React.FC<{ project: Project; index: number; onOpen: (p: Project) => void }> = ({ project, index, onOpen }) => (
-  <motion.li layout initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.4 }}>
-    <button
-      type="button"
-      onClick={() => onOpen(project)}
-      className="group w-full text-left rounded-xl border overflow-hidden transition-all duration-300 hover:-translate-y-1 focus:outline-none focus-visible:ring-2 h-full flex flex-col"
-      style={{
-        background: T.panel,
-        borderColor: T.line,
-        ['--tw-ring-color' as string]: T.verify,
-      }}
+const ProjectCard: React.FC<{ project: Project; onOpen: (p: Project) => void }> = ({ project, onOpen }) => {
+  const techs = project.stack.flatMap((g) => g.items);
+  const shown = techs.slice(0, 3);
+  const rest = techs.length - shown.length;
+
+  return (
+    <article
+      className="group flex flex-col h-full rounded-lg border transition-colors"
+      style={{ background: T.panel, borderColor: T.line, transitionDuration: 'var(--duration-base)' }}
+      data-card
     >
-      <div className="relative overflow-hidden border-b" style={{ borderColor: T.lineSoft }}>
-        <div className="transition-transform duration-500 group-hover:scale-[1.03]">
-          <CardMedia project={project} />
-        </div>
-        {project.video && (
-          <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] mono backdrop-blur-md" style={{ background: 'rgba(7,11,20,0.75)', color: T.verify, border: `1px solid ${T.line}` }}>
-            <Play size={9} fill="currentColor" /> イメージ動画
-          </span>
-        )}
-        {project.privateNote && (
-          <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] mono backdrop-blur-md" style={{ background: 'rgba(7,11,20,0.75)', color: T.faint, border: `1px solid ${T.line}` }}>
-            <Lock size={9} /> 画面非公開
-          </span>
-        )}
-      </div>
+      <CardMedia project={project} />
 
-      <div className="p-5 flex flex-col gap-3 flex-1">
-        <div className="flex items-center gap-2.5 mono text-[10px] tracking-[0.14em] uppercase" style={{ color: T.faint }}>
-          <span className="tabular-nums">{String(index + 1).padStart(2, '0')}</span>
-          <span className="w-3 h-px" style={{ background: T.line }} />
-          <span style={{ color: KIND_COLOR[project.kind] }}>{KIND_LABEL[project.kind].jp}</span>
-          <span className="w-3 h-px" style={{ background: T.line }} />
-          <span>{project.period}</span>
+      <div className="flex flex-col gap-3 p-5 flex-1">
+        <div className="flex items-center justify-between gap-3 type-caption">
+          <span className="font-medium" style={{ color: T.body }}>{KIND_LABEL[project.kind].jp}</span>
+          <span className="numeric" style={{ color: T.muted }}>{project.period}</span>
         </div>
-        <h3 className="text-lg md:text-xl font-bold leading-snug jp-display transition-colors" style={{ color: T.ink }}>
-          {project.title}
+
+        <h3 className="type-card-title">
+          <button
+            type="button"
+            onClick={() => onOpen(project)}
+            className="text-left w-full transition-colors detail-open"
+            style={{ color: T.ink }}
+          >
+            {project.title}
+          </button>
         </h3>
-        <p className="text-[13px] leading-relaxed flex-1" style={{ color: T.dim }}>{project.summary}</p>
-        <div className="flex flex-wrap items-center gap-1.5 pt-1">
-          <ScopeBadge scope={project.scope} />
-          {project.stack.flatMap((g) => g.items).slice(0, 3).map((t) => (
-            <span key={t} className="text-[10px] mono px-2 py-0.5 rounded border" style={{ color: T.faint, borderColor: T.lineSoft, background: T.bg }}>{t}</span>
+
+        <p className="text-[15px] leading-[1.7]" style={{ color: T.body }}>{project.summary}</p>
+
+        <dl className="type-caption space-y-1">
+          <div className="flex gap-2">
+            <dt className="shrink-0 font-medium" style={{ color: T.muted }}>担当</dt>
+            <dd style={{ color: T.body }}>{SCOPE_LABEL[project.scope].jp}</dd>
+          </div>
+          <div className="flex gap-2">
+            <dt className="shrink-0 font-medium sr-only">役割</dt>
+            <dd style={{ color: T.muted }}>{project.role}</dd>
+          </div>
+        </dl>
+
+        <div className="flex flex-wrap items-center gap-1.5 mt-auto pt-2 border-t" style={{ borderColor: T.lineSoft }}>
+          {shown.map((t) => (
+            <span key={t} className="inline-flex px-2 py-[3px] rounded-[3px] text-sm leading-[1.5]" style={{ background: T.panelSubtle, color: T.body, fontSize: '0.8125rem' }}>{t}</span>
           ))}
-          <span className="ml-auto inline-flex items-center gap-1 text-[11px] mono transition-colors group-hover:text-white" style={{ color: T.dim }}>
-            detail <ArrowUpRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          {rest > 0 && <span className="type-caption" style={{ color: T.muted }}>+{rest}</span>}
+          <span className="ml-auto inline-flex items-center gap-2">
+            {project.privateNote && (
+              <span className="inline-flex items-center gap-1 type-caption" style={{ color: T.muted }}>
+                <Lock size={12} /> 画面非公開
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => onOpen(project)}
+              className="inline-flex items-center gap-1 text-sm font-medium transition-colors"
+              style={{ color: T.accent, minHeight: 44 }}
+            >
+              詳細を見る <ArrowUpRight className="w-3.5 h-3.5" />
+            </button>
           </span>
         </div>
       </div>
-    </button>
-  </motion.li>
-);
+    </article>
+  );
+};
 
-const ProjectModal: React.FC<{ project: Project | null; onClose: () => void }> = ({ project, onClose }) => {
-  const closeRef = useRef<HTMLButtonElement>(null);
+// Focus trap helper for the modal
+const useFocusTrap = (active: boolean, ref: React.RefObject<HTMLElement | null>, onClose: () => void, restoreRef: React.RefObject<HTMLElement | null>) => {
   useEffect(() => {
-    if (!project) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    if (!active || !ref.current) return;
+    const el = ref.current;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const focusables = () =>
+      Array.from(el.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])')).filter(
+        (n) => n.offsetParent !== null,
+      );
+    const first = focusables()[0];
+    first?.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const items = focusables();
+      if (items.length === 0) return;
+      const firstItem = items[0];
+      const lastItem = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === firstItem) {
+        e.preventDefault();
+        lastItem.focus();
+      } else if (!e.shiftKey && document.activeElement === lastItem) {
+        e.preventDefault();
+        firstItem.focus();
+      }
+    };
     window.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
-    closeRef.current?.focus();
     return () => {
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
+      (restoreRef.current || previouslyFocused)?.focus?.();
     };
-  }, [project, onClose]);
+  }, [active, ref, onClose, restoreRef]);
+};
+
+const ProjectModal: React.FC<{ project: Project | null; onClose: () => void }> = ({ project, onClose }) => {
+  const panelRef = useRef<HTMLElement>(null);
+  useFocusTrap(!!project, panelRef, onClose, { current: null });
 
   return (
     <AnimatePresence>
       {project && (
         <motion.div
           className="fixed inset-0 z-[100] flex items-end md:items-center justify-center p-0 md:p-8"
-          style={{ background: 'rgba(4,6,12,0.85)', backdropFilter: 'blur(6px)' }}
+          style={{ background: T.scrim }}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
           onClick={onClose}
         >
           <motion.article
+            ref={panelRef as React.RefObject<HTMLElement>}
             role="dialog" aria-modal="true" aria-labelledby="project-title"
-            className="relative w-full md:max-w-3xl max-h-[92vh] overflow-y-auto rounded-t-xl md:rounded-xl border"
-            style={{ background: T.panel, borderColor: T.line }}
-            initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            className="relative w-full max-h-[94dvh] md:max-h-[90dvh] overflow-y-auto rounded-t-xl md:rounded-xl border"
+            style={{ background: T.panel, borderColor: T.line, maxWidth: 880, boxShadow: '0 24px 64px #191D2126' }}
+            initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 4 }}
+            transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
             onClick={(e) => e.stopPropagation()}
           >
             {project.video ? (
-              <figure className="w-full" style={{ background: T.bg }}>
-                <video src={project.video} poster={project.image} autoPlay muted loop playsInline className="w-full aspect-video" aria-label={`${project.title} のイメージ動画`} />
-                <figcaption className="px-6 md:px-10 pt-3 text-[11px]" style={{ color: T.faint }}>イメージ動画です。実際の画面・データではありません。</figcaption>
+              <figure className="w-full" style={{ background: T.media }}>
+                <video src={project.video} poster={project.image} autoPlay muted loop playsInline className="w-full aspect-video object-contain" aria-label={`${project.title}のイメージ動画`} />
+                <figcaption className="type-caption px-6 md:px-10 pt-2.5" style={{ color: T.muted }}>
+                  イメージ動画です。実際の画面・データではありません。
+                </figcaption>
               </figure>
             ) : project.image && (
-              <div className="aspect-video w-full overflow-hidden" style={{ background: T.bg }}>
-                <img src={project.image} alt={`${project.title} の画面`} className="w-full h-full object-cover" />
+              <div className="aspect-video w-full overflow-hidden" style={{ background: T.media }}>
+                <img src={project.image} alt={`${project.title}の制作物`} className="w-full h-full object-contain" />
               </div>
             )}
-            <button ref={closeRef} type="button" onClick={onClose} aria-label="閉じる" className="absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center transition-colors" style={{ background: 'rgba(7,11,20,0.8)', border: `1px solid ${T.line}`, color: T.dim }}>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="閉じる"
+              className="absolute top-3 right-3 rounded-full flex items-center justify-center border transition-colors"
+              style={{ width: 44, height: 44, background: 'rgba(255,255,255,0.95)', borderColor: T.line, color: T.body }}
+            >
               <Close size={18} />
             </button>
 
-            <div className="p-6 md:p-10 space-y-8">
-              <header className="space-y-3">
-                <p className="mono text-[11px] tracking-wider uppercase" style={{ color: KIND_COLOR[project.kind] }}>{KIND_LABEL[project.kind].jp} ／ {project.period}</p>
-                <h3 id="project-title" className="jp-display text-2xl md:text-4xl font-bold leading-tight" style={{ color: T.ink }}>{project.title}</h3>
-                <p className="leading-relaxed" style={{ color: T.dim }}>{project.summary}</p>
+            <div className="p-6 md:p-10 space-y-7">
+              <header className="space-y-2.5">
+                <p className="type-caption font-medium flex items-center gap-3" style={{ color: T.muted }}>
+                  <span style={{ color: T.body }}>{KIND_LABEL[project.kind].jp}</span>
+                  <span className="numeric">{project.period}</span>
+                </p>
+                <h3 id="project-title" className="jp-display font-bold leading-snug" style={{ fontSize: 'clamp(1.375rem, 3vw, 1.75rem)', color: T.ink }}>{project.title}</h3>
+                <p className="type-body" style={{ color: T.body }}>{project.summary}</p>
               </header>
 
-              <section className="rounded-lg border p-5 space-y-3" style={{ borderColor: T.line, background: T.bg }}>
-                <div className="flex flex-wrap items-center gap-3">
-                  <ScopeBadge scope={project.scope} />
-                  <span className="text-xs" style={{ color: T.faint }}>{SCOPE_LABEL[project.scope].hint}</span>
+              {/* responsibility — the blue-pencil mark of this case study */}
+              <section className="py-5 px-5 rounded-r-[5px]" style={{ borderLeft: `3px solid ${T.accent}`, background: T.accentSubtle }}>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
+                  <span className="text-sm font-bold" style={{ color: T.accent }}>担当範囲　{SCOPE_LABEL[project.scope].jp}</span>
+                  <span className="type-caption" style={{ color: T.body }}>{SCOPE_LABEL[project.scope].hint}</span>
                 </div>
-                <p className="text-sm leading-relaxed" style={{ color: T.ink }}>{project.scopeNote}</p>
-                <p className="text-xs" style={{ color: T.faint }}>担当：{project.role}</p>
+                <p className="text-[15px] leading-[1.7]" style={{ color: T.ink }}>{project.scopeNote}</p>
+                <p className="type-caption mt-2" style={{ color: T.body }}>{project.role}</p>
               </section>
 
               <section>
-                <h4 className="mono text-[11px] uppercase tracking-[0.2em] mb-3 flex items-center gap-2" style={{ color: T.verify }}>
-                  <span className="w-1.5 h-1.5 rounded-full" style={{ background: T.verify }} />
-                  What I built ／ やったこと
-                </h4>
+                <h4 className="text-sm font-bold mb-3" style={{ color: T.ink }}>やったこと</h4>
                 <ul className="space-y-2">
                   {project.highlights.map((h) => (
-                    <li key={h} className="flex gap-3 text-sm leading-relaxed" style={{ color: T.ink }}>
-                      <span className="mt-[9px] w-1 h-1 rounded-full shrink-0" style={{ background: T.verify }} />
+                    <li key={h} className="flex gap-3 text-[15px] leading-[1.7]" style={{ color: T.body }}>
+                      <span className="mt-[11px] w-1.5 h-px shrink-0" style={{ background: T.lineStrong, width: 10 }} />
                       {h}
                     </li>
                   ))}
@@ -490,14 +556,14 @@ const ProjectModal: React.FC<{ project: Project | null; onClose: () => void }> =
               </section>
 
               <section>
-                <h4 className="mono text-[11px] uppercase tracking-[0.2em] mb-3" style={{ color: T.faint }}>Tech Stack ／ 使った技術</h4>
+                <h4 className="text-sm font-bold mb-3" style={{ color: T.ink }}>使った技術</h4>
                 <dl className="grid sm:grid-cols-2 gap-4">
                   {project.stack.map((g) => (
                     <div key={g.label}>
-                      <dt className="text-[11px] mb-2" style={{ color: T.faint }}>{g.label}</dt>
-                      <dd className="flex flex-wrap gap-2">
+                      <dt className="type-caption mb-1.5" style={{ color: T.muted }}>{g.label}</dt>
+                      <dd className="flex flex-wrap gap-1.5">
                         {g.items.map((t) => (
-                          <span key={t} className="text-xs px-2.5 py-1 rounded border mono" style={{ color: T.dim, borderColor: T.lineSoft, background: T.bg }}>{t}</span>
+                          <span key={t} className="inline-flex px-2 py-[3px] rounded-[3px]" style={{ background: T.panelSubtle, color: T.body, fontSize: '0.8125rem' }}>{t}</span>
                         ))}
                       </dd>
                     </div>
@@ -505,14 +571,14 @@ const ProjectModal: React.FC<{ project: Project | null; onClose: () => void }> =
                 </dl>
               </section>
 
-              <footer className="flex flex-wrap items-center gap-4 pt-4" style={{ borderTop: `1px solid ${T.lineSoft}` }}>
+              <footer className="flex flex-wrap items-center gap-4 pt-4 border-t" style={{ borderColor: T.lineSoft }}>
                 {project.links.map((l) => (
-                  <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold tracking-[0.12em] uppercase rounded-lg transition-transform hover:-translate-y-0.5" style={{ background: T.verify, color: '#052e22' }}>
+                  <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[15px] font-medium" style={{ color: T.accent, textDecorationLine: 'underline', textDecorationThickness: 1, textUnderlineOffset: 4 }}>
                     {l.label} <ArrowUpRight className="w-3.5 h-3.5" />
                   </a>
                 ))}
                 {project.privateNote && (
-                  <span className="inline-flex items-center gap-2 text-xs" style={{ color: T.faint }}><Lock size={13} /> {project.privateNote}</span>
+                  <span className="inline-flex items-center gap-2 type-caption" style={{ color: T.muted }}><Lock size={13} /> {project.privateNote}</span>
                 )}
               </footer>
             </div>
@@ -528,9 +594,19 @@ const Work = () => {
   const [scope, setScope] = useState<'all' | Scope>('all');
   const [visible, setVisible] = useState(9);
   const [open, setOpen] = useState<Project | null>(null);
+  const [allPaused, setAllPaused] = useState(false);
   const close = useCallback(() => setOpen(null), []);
 
   useEffect(() => setVisible(9), [kind, scope]);
+
+  const registry = useMemo<VideoRegistry>(
+    () => ({
+      pauseAll: () => setAllPaused(true),
+      resumeAll: () => setAllPaused(false),
+      allPaused,
+    }),
+    [allPaused],
+  );
 
   const list = useMemo(
     () => projects.filter((p) => (kind === 'all' || p.kind === kind) && (scope === 'all' || p.scope === scope)),
@@ -538,158 +614,216 @@ const Work = () => {
   );
   const scopesInUse = useMemo(() => Array.from(new Set(projects.map((p) => p.scope))) as Scope[], []);
   const count = (k: Kind) => projects.filter((p) => p.kind === k).length;
+  const videoCount = useMemo(() => projects.filter((p) => Boolean(p.video)).length, []);
+
+  const chipBase = 'inline-flex items-center justify-center gap-1.5 px-3.5 rounded-[5px] border text-sm font-medium transition-colors';
+  const chipStyle = (selected: boolean): React.CSSProperties => ({
+    minHeight: 40,
+    borderColor: selected ? T.accent : T.lineStrong,
+    color: selected ? T.accent : T.body,
+    background: selected ? T.accentSubtle : T.panel,
+    fontWeight: selected ? 700 : 500,
+    transitionDuration: 'var(--duration-fast)',
+  });
 
   return (
-    <section id="work" className="w-full pt-24 pb-24" style={{ background: T.bg }}>
-      <div className="max-w-[1400px] mx-auto px-5 md:px-10">
-        <div className="mb-10 space-y-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <VideoControlContext.Provider value={registry}>
+      <section id="work" className="w-full scroll-mt-20" style={{ background: T.bg, paddingBlock: 'var(--section-space)' }}>
+        <div className="mx-auto px-5 md:px-8" style={{ maxWidth: 'var(--content-max)' }}>
+          <div className="mb-9">
+            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              <h2 className="type-section">実績</h2>
+              <span className="text-base numeric" style={{ color: T.muted }}>{projects.length}件（うち{videoCount}件にイメージ動画）</span>
+            </div>
+            <p className="type-caption mt-3 max-w-2xl" style={{ color: T.body }}>
+              業務、個人開発、OSS、Web制作、模写・練習を掲載しています。
+              動画はコンセプトを説明するためのイメージです。実際の画面やデータは使用していません。
+              業務の実績は、お客様が分からないように社名・製品名を伏せて載せています。
+            </p>
+          </div>
+
+          <div className="space-y-4 mb-8">
             <div>
-              <div className="flex items-baseline gap-4">
-                <h2 className="jp-display text-3xl md:text-4xl font-bold" style={{ color: T.ink }}>実績</h2>
-                <span className="mono text-xs" style={{ color: T.faint }}>{projects.length} projects — 動画で見られます</span>
+              <p className="type-caption font-medium mb-2" style={{ color: T.muted }}>種類</p>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="種類で絞り込む">
+                {(['all', ...KIND_ORDER] as const).map((k) => {
+                  const selected = kind === k;
+                  return (
+                    <button key={k} type="button" onClick={() => setKind(k)} aria-pressed={selected} className={chipBase} style={chipStyle(selected)}>
+                      {selected && <Check size={14} />}
+                      {k === 'all' ? `すべて ${projects.length}` : `${KIND_LABEL[k].jp} ${count(k)}`}
+                    </button>
+                  );
+                })}
               </div>
-              <p className="text-sm mt-3 max-w-xl leading-relaxed" style={{ color: T.dim }}>
-                業務・個人開発・OSS・Web制作。動画はイメージで、実際の画面やデータではありません。
-                業務の実績は、お客様が分からないように社名・製品名を伏せて載せています。
-              </p>
+            </div>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="type-caption font-medium mb-2" style={{ color: T.muted }}>担当範囲</p>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="担当範囲で絞り込む">
+                  <button type="button" onClick={() => setScope('all')} aria-pressed={scope === 'all'} className={chipBase} style={chipStyle(scope === 'all')}>
+                    {scope === 'all' && <Check size={14} />}
+                    すべて
+                  </button>
+                  {scopesInUse.map((s) => {
+                    const selected = scope === s;
+                    return (
+                      <button key={s} type="button" onClick={() => setScope(s)} aria-pressed={selected} title={SCOPE_LABEL[s].hint} className={chipBase} style={chipStyle(selected)}>
+                        {selected && <Check size={14} />}
+                        {SCOPE_LABEL[s].jp}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => (allPaused ? registry.resumeAll() : registry.pauseAll())}
+                className="inline-flex items-center gap-2 px-3.5 rounded-[5px] border text-sm font-medium transition-colors"
+                style={{ minHeight: 40, borderColor: T.lineStrong, color: T.body, background: T.panel }}
+                aria-pressed={allPaused}
+              >
+                {allPaused ? <Play size={14} /> : <Pause size={14} />}
+                {allPaused ? '動画をすべて再生' : '動画をすべて停止'}
+              </button>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2" role="group" aria-label="種類で絞り込む">
-            {(['all', ...KIND_ORDER] as const).map((k) => {
-              const active = kind === k;
-              return (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => setKind(k)}
-                  aria-pressed={active}
-                  className="px-4 py-2 rounded-full text-xs mono tracking-wider transition-colors border"
-                  style={{
-                    borderColor: active ? T.verify : T.line,
-                    color: active ? T.verify : T.dim,
-                    background: active ? 'rgba(52,211,153,0.08)' : 'transparent',
-                  }}
-                >
-                  {k === 'all' ? `すべて ${projects.length}` : `${KIND_LABEL[k].jp} ${count(k)}`}
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="担当範囲で絞り込む">
-            <span className="text-[10px] mono uppercase tracking-widest mr-1" style={{ color: T.faint }}>scope</span>
-            <button type="button" onClick={() => setScope('all')} aria-pressed={scope === 'all'} className="rounded-full border px-3 py-1 text-[10px] mono uppercase transition-colors" style={{ borderColor: scope === 'all' ? T.verify : T.lineSoft, color: scope === 'all' ? T.verify : T.faint }}>all</button>
-            {scopesInUse.map((s) => (
-              <button key={s} type="button" onClick={() => setScope(s)} aria-pressed={scope === s} title={SCOPE_LABEL[s].hint}
-                className={`rounded-full border px-3 py-1 text-[10px] uppercase tracking-[0.1em] transition-opacity ${SCOPE_COLOR[s]} ${scope === s ? 'opacity-100 bg-white/5' : 'opacity-45 hover:opacity-90'}`}>
-                {SCOPE_LABEL[s].en}
-              </button>
+          <p aria-live="polite" className="type-caption mb-4" style={{ color: T.muted }}>
+            {list.length}件を表示
+          </p>
+
+          <ul className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5 md:gap-6">
+            {list.slice(0, visible).map((p) => (
+              <li key={p.id}>
+                <ProjectCard project={p} onOpen={setOpen} />
+              </li>
             ))}
-          </div>
+          </ul>
+
+          {list.length === 0 && (
+            <div className="py-16 text-center space-y-4">
+              <p className="type-body" style={{ color: T.muted }}>この条件の作品はありません。</p>
+              <button
+                type="button"
+                onClick={() => { setKind('all'); setScope('all'); }}
+                className="inline-flex items-center px-5 rounded-[5px] border text-sm font-medium"
+                style={{ minHeight: 44, borderColor: T.lineStrong, color: T.ink, background: T.panel }}
+              >
+                条件を解除
+              </button>
+            </div>
+          )}
+
+          {list.length > visible && (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={() => setVisible((v) => v + 9)}
+                className="mt-10 inline-flex items-center gap-2 px-6 rounded-[5px] border text-sm font-medium transition-colors"
+                style={{ minHeight: 48, borderColor: T.lineStrong, color: T.ink, background: T.panel }}
+              >
+                もっと見る（残り {list.length - visible} 件）
+                <ChevronDown className="w-4 h-4" />
+              </button>
+            </div>
+          )}
         </div>
 
-        <ul className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">
-          <AnimatePresence mode="popLayout">
-            {list.slice(0, visible).map((p, i) => <ProjectCard key={p.id} project={p} index={i} onOpen={setOpen} />)}
-          </AnimatePresence>
-        </ul>
-
-        {list.length === 0 && <p className="py-20 text-center mono text-sm" style={{ color: T.faint }}>この条件の作品はありません。</p>}
-
-        {list.length > visible && (
-          <div className="flex justify-center">
-            <button type="button" onClick={() => setVisible((v) => v + 9)} className="mt-12 flex flex-col items-center gap-2 transition-colors" style={{ color: T.dim }}>
-              <span className="text-xs mono uppercase tracking-widest">もっと見る（残り {list.length - visible} 件）</span>
-              <ChevronDown className="w-5 h-5 animate-bounce" />
-            </button>
-          </div>
-        )}
-      </div>
-
-      <ProjectModal project={open} onClose={close} />
-    </section>
+        <ProjectModal project={open} onClose={close} />
+      </section>
+    </VideoControlContext.Provider>
   );
 };
 
 // --- AI ---
 
-const reveal = {
-  initial: { opacity: 0, y: 24 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: '-80px' },
-  transition: { duration: 0.7 },
-} as const;
-
 const AISection = () => (
-  <section id="ai" className="px-5 md:px-10 py-24 border-t" style={{ background: T.bg, borderColor: T.lineSoft }}>
-    <div className="max-w-[1400px] mx-auto space-y-14">
-      <motion.header {...reveal} className="grid lg:grid-cols-12 gap-8 items-end">
-        <div className="lg:col-span-6">
-          <span className="mono text-[11px] uppercase tracking-[0.25em] mb-4 flex items-center gap-3" style={{ color: T.ai }}>
-            <span className="inline-block w-8 h-px" style={{ background: T.ai }} />
-            AI, since before it was easy
-          </span>
-          <h2 className="jp-display text-4xl md:text-5xl font-bold leading-tight" style={{ color: T.ink }}>AIと、本気で。</h2>
-        </div>
-        <p className="lg:col-span-6 leading-loose text-[15px]" style={{ color: T.dim }}>
+  <section id="ai" className="px-5 md:px-8 scroll-mt-20" style={{ background: T.panel, paddingBlock: 'var(--section-space)' }}>
+    <div className="mx-auto" style={{ maxWidth: 'var(--content-max)' }}>
+      <header className="mb-12 max-w-3xl">
+        <h2 className="type-section">AIとの歩み</h2>
+        <p className="type-body mt-4" style={{ color: T.body }}>
           答えの精度がまだ低かった頃から、生成AIを仕事に取り入れてきました。
           いまは毎日、複数のAIに役割を分けて開発しています。
           新しいモデルやツールが出たら、できるだけその日のうちに公式の情報を読んで試し、社内にも共有しています。
         </p>
-      </motion.header>
+      </header>
 
-      <div className="grid lg:grid-cols-12 gap-10">
-        <motion.div {...reveal} className="lg:col-span-5 rounded-xl border p-6 md:p-8" style={{ background: T.panel, borderColor: T.line }}>
-          <h3 className="mono text-[11px] uppercase tracking-[0.2em] mb-7" style={{ color: T.faint }}>Timeline ／ AIとの歩み</h3>
-          <ol className="relative border-l space-y-6 pl-6" style={{ borderColor: T.line }}>
-            {aiTimeline.map((t) => (
-              <li key={t.when + t.text} className="relative">
-                <span className="absolute -left-[29px] top-1.5 w-2.5 h-2.5 rounded-full border-2" style={{ background: T.bg, borderColor: T.ai }} />
-                <p className="mono text-[11px] tabular-nums" style={{ color: T.ai }}>{t.when}</p>
-                <p className="mt-1 text-sm leading-relaxed" style={{ color: T.ink }}>{t.text}</p>
-              </li>
-            ))}
+      <div className="grid lg:grid-cols-12 gap-12 lg:gap-10">
+        {/* timeline — left 5 */}
+        <div className="lg:col-span-5">
+          <h3 className="text-base font-bold mb-7" style={{ color: T.ink }}>これまで</h3>
+          <ol className="relative border-l pl-6 space-y-6" style={{ borderColor: T.line }}>
+            {aiTimeline.map((t, i) => {
+              const latest = i === aiTimeline.length - 1;
+              return (
+                <li key={t.when + t.text} className="relative">
+                  <span
+                    className="absolute rounded-full"
+                    style={{
+                      left: -6 - 20 - 1,
+                      marginLeft: -14,
+                      top: 7,
+                      width: 8,
+                      height: 8,
+                      background: latest ? T.accent : T.panel,
+                      border: `2px solid ${latest ? T.accent : T.lineStrong}`,
+                    }}
+                  />
+                  <p className="text-sm font-medium numeric" style={{ color: latest ? T.accent : T.muted }}>{t.when}</p>
+                  <p className="mt-1 text-base leading-[1.7]" style={{ color: T.body }}>{t.text}</p>
+                </li>
+              );
+            })}
           </ol>
-        </motion.div>
+        </div>
 
-        <motion.div {...reveal} className="lg:col-span-7 space-y-10">
+        {/* practice + services — right 7 */}
+        <div className="lg:col-span-7 space-y-12">
           <div>
-            <h3 className="mono text-[11px] uppercase tracking-[0.2em] mb-5" style={{ color: T.faint }}>How I work with AI ／ AIとの働き方</h3>
-            <div className="grid md:grid-cols-3 gap-4">
+            <h3 className="text-base font-bold mb-6" style={{ color: T.ink }}>AIとの働き方</h3>
+            <div className="space-y-7">
               {aiPractices.map((p, i) => (
-                <div key={p.title} className="rounded-xl border p-5" style={{ background: T.panel, borderColor: T.line }}>
-                  <p className="mono text-[10px] mb-3 tabular-nums" style={{ color: T.verify }}>0{i + 1}</p>
-                  <p className="text-sm font-bold mb-2 jp-display" style={{ color: T.ink }}>{p.title}</p>
-                  <p className="text-xs leading-relaxed" style={{ color: T.dim }}>{p.text}</p>
+                <div key={p.title} className={i > 0 ? 'pt-7 border-t' : ''} style={{ borderColor: T.lineSoft }}>
+                  <h4 className="text-[17px] font-bold mb-2 jp-display" style={{ color: T.ink }}>{p.title}</h4>
+                  <p className="text-[15px] leading-[1.8] max-w-2xl" style={{ color: T.body }}>{p.text}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="rounded-xl border p-6 md:p-7" style={{ background: T.panel, borderColor: T.line }}>
-            <h3 className="mono text-[11px] uppercase tracking-[0.2em] mb-2" style={{ color: T.faint }}>Services ／ 使い分けているAI</h3>
-            <ul className="grid sm:grid-cols-2 gap-x-8">
+          <div>
+            <h3 className="text-base font-bold mb-4" style={{ color: T.ink }}>使い分けているAI</h3>
+            <ul>
               {aiServices.map((s) => (
-                <li key={s.name} className="flex items-baseline justify-between gap-4 py-2.5 border-b" style={{ borderColor: T.lineSoft }}>
-                  <span className="text-sm mono" style={{ color: T.ink }}>{s.name}</span>
-                  <span className="text-[11px] text-right" style={{ color: T.faint }}>{s.note}</span>
+                <li key={s.name} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5 py-3 border-b" style={{ borderColor: T.lineSoft }}>
+                  <span className="text-base font-medium" style={{ color: T.ink }}>{s.name}</span>
+                  <span className="type-caption" style={{ color: T.muted }}>{s.note}</span>
                 </li>
               ))}
             </ul>
           </div>
 
-          <a href={X_URL} target="_blank" rel="noopener noreferrer" className="group flex items-center justify-between gap-4 border rounded-xl p-5 transition-colors" style={{ borderColor: T.line, background: T.panel }}>
+          <a
+            href={X_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-between gap-4 rounded-lg border p-5 transition-colors"
+            style={{ borderColor: T.line, background: T.bg }}
+          >
             <span className="flex items-center gap-4">
-              <span className="w-10 h-10 rounded-full border flex items-center justify-center" style={{ borderColor: T.line, color: T.ink }}><XLogo /></span>
+              <span className="w-10 h-10 rounded-full border flex items-center justify-center shrink-0" style={{ borderColor: T.lineStrong, color: T.ink, background: T.panel }}>
+                <XLogo />
+              </span>
               <span>
-                <span className="block text-sm font-bold mono" style={{ color: T.ink }}>@Kagura_AL_AI</span>
-                <span className="block text-xs mt-0.5" style={{ color: T.dim }}>個人開発の記録、AIやAIサービスを実際に使った感想と、その本質を発信しています</span>
+                <span className="block text-[15px] font-medium" style={{ color: T.ink }}>@Kagura_AL_AI</span>
+                <span className="type-caption block mt-0.5" style={{ color: T.muted }}>個人開発の記録、AIやAIサービスを実際に使った感想と、その本質を発信しています</span>
               </span>
             </span>
-            <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" style={{ color: T.dim }} />
+            <ArrowUpRight className="w-4 h-4 shrink-0" style={{ color: T.accent }} />
           </a>
-        </motion.div>
+        </div>
       </div>
     </div>
   </section>
@@ -697,67 +831,62 @@ const AISection = () => (
 
 // --- About ---
 
+const SKILL_GROUPS: [string, string][] = [
+  ['開発言語', 'TypeScript、JavaScript'],
+  ['Web開発', 'Next.js、React、Node.js'],
+  ['データ・基盤', 'Supabase、Vercel、Upstash Redis、Google APIs、WordPress'],
+  ['テスト', 'Vitest、Playwright'],
+  ['AI開発', 'Claude Code、Codex、MCP、Gemini Live API'],
+  ['制作', 'Figma、Canva、Premiere Pro'],
+];
+
 const About = () => (
-  <section id="about" className="px-5 md:px-10 py-24 border-t" style={{ background: T.bg, borderColor: T.lineSoft }}>
-    <div className="max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12">
-      <div className="lg:col-span-5 flex flex-col gap-10">
-        <motion.div {...reveal}>
-          <span className="mono text-[11px] uppercase tracking-[0.25em] mb-4 flex items-center gap-3" style={{ color: T.build }}>
-            <span className="inline-block w-8 h-px" style={{ background: T.build }} />
-            Who I am
-          </span>
-          <h2 className="jp-display text-4xl md:text-5xl font-bold leading-tight" style={{ color: T.ink }}>私について</h2>
-        </motion.div>
-        <motion.dl {...reveal} className="grid grid-cols-2 gap-y-7 gap-x-4 text-sm border-t pt-8" style={{ borderColor: T.line }}>
+  <section id="about" className="px-5 md:px-8 scroll-mt-20" style={{ background: T.bg, paddingBlock: 'var(--section-space)' }}>
+    <div className="mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12" style={{ maxWidth: 'var(--content-max)' }}>
+      <div className="lg:col-span-5">
+        <h2 className="type-section mb-9">私について</h2>
+        <dl className="space-y-5 border-t pt-7" style={{ borderColor: T.line }}>
           {[
-            ['Name / 名前', 'AL'],
-            ['Age / 年齢', '22'],
-            ['Role / 職業', 'AI駆動開発のエンジニア（業務委託）'],
-            ['Based / 拠点', 'Tokyo, Japan'],
+            ['名前', 'AL'],
+            ['年齢', '22'],
+            ['職業', 'AI駆動開発のエンジニア（業務委託）'],
+            ['拠点', 'Tokyo, Japan'],
+            ['言語', '日本語・英語（英検準1級）'],
+            ['趣味', 'FPS、スポーツ観戦、映画、アウトドア'],
           ].map(([k, v]) => (
-            <div key={k}>
-              <dt className="mb-2 text-[10px] uppercase tracking-wider mono" style={{ color: T.faint }}>{k}</dt>
-              <dd style={{ color: T.ink }}>{v}</dd>
+            <div key={k} className="grid grid-cols-[5.5rem_1fr] gap-4 items-baseline">
+              <dt className="type-caption font-medium" style={{ color: T.muted }}>{k}</dt>
+              <dd className="text-[15px]" style={{ color: T.ink }}>{v}</dd>
             </div>
           ))}
-          <div className="col-span-2">
-            <dt className="mb-2 text-[10px] uppercase tracking-wider mono" style={{ color: T.faint }}>Skills / スキル</dt>
-            <dd className="text-sm leading-relaxed mono" style={{ color: T.ink }}>
-              TypeScript, JavaScript, Next.js / React, Node.js<br />
-              Claude Code, Codex, MCP, Gemini Live API<br />
-              Vercel, Supabase, Upstash Redis, Google APIs, WordPress<br />
-              Vitest, Playwright ／ Figma, Canva, Premiere Pro
-            </dd>
-          </div>
-          <div className="col-span-2 sm:col-span-1">
-            <dt className="mb-2 text-[10px] uppercase tracking-wider mono" style={{ color: T.faint }}>Languages / 言語</dt>
-            <dd className="text-xs leading-relaxed" style={{ color: T.ink }}>日本語・英語（英検準1級）</dd>
-          </div>
-          <div className="col-span-2 sm:col-span-1">
-            <dt className="mb-2 text-[10px] uppercase tracking-wider mono" style={{ color: T.faint }}>Interests / 趣味</dt>
-            <dd className="text-xs leading-relaxed" style={{ color: T.ink }}>FPS、スポーツ観戦、映画、アウトドア</dd>
-          </div>
-        </motion.dl>
+        </dl>
+
+        <h3 className="text-base font-bold mt-10 mb-4" style={{ color: T.ink }}>スキル</h3>
+        <dl className="space-y-3">
+          {SKILL_GROUPS.map(([k, v]) => (
+            <div key={k} className="grid grid-cols-[5.5rem_1fr] gap-4 items-baseline">
+              <dt className="type-caption font-medium" style={{ color: T.muted }}>{k}</dt>
+              <dd className="text-[15px]" style={{ color: T.ink }}>{v}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
 
-      <div className="lg:col-span-7 flex flex-col gap-8">
-        <motion.div {...reveal} className="w-full aspect-video overflow-hidden rounded-xl border" style={{ borderColor: T.line, background: T.panel }}>
-          <img src="images/omggg1.png" alt="作業スペース" className="w-full h-full object-cover opacity-90 hover:opacity-100 transition-opacity" />
-        </motion.div>
-        <motion.div {...reveal} className="grid md:grid-cols-2 gap-8">
+      <div className="lg:col-span-7 lg:pt-24">
+        <div className="space-y-10">
           <div className="space-y-4">
-            <h3 className="text-[11px] mono uppercase tracking-widest pb-2 border-b" style={{ color: T.faint, borderColor: T.line }}>Japanese</h3>
-            <p className="leading-loose text-sm" style={{ color: T.dim }}>
+            <h3 className="text-base font-bold pb-2 border-b" style={{ color: T.ink, borderColor: T.line }}>日本語</h3>
+            <p className="leading-[1.9] max-w-2xl" style={{ color: T.body }}>
               AI×エンジニアのオンラインスクールで学び、Web制作の仕事から始めました。いまはWebサービス運営会社に業務委託のAIエンジニアとして所属しています。社内で使うWebアプリや業務を自動化する仕組みを作り、組織への生成AI活用の導入も進めています。AIに任せた部分が本当に正しいかを確かめる仕組みづくりを大切にしています。
             </p>
           </div>
           <div className="space-y-4">
-            <h3 className="text-[11px] mono uppercase tracking-widest pb-2 border-b" style={{ color: T.faint, borderColor: T.line }}>English</h3>
-            <p className="leading-loose text-sm" style={{ color: T.faint }}>
+            <h3 className="text-base font-bold pb-2 border-b" style={{ color: T.ink, borderColor: T.line }}>English</h3>
+            <p className="leading-[1.9] max-w-2xl text-[15px]" style={{ color: T.muted }}>
               I learned at an AI-and-engineering online school and started out in web production. Today I work as a contract AI engineer at a company that runs web services, building internal web apps and automation systems and helping the organization adopt generative AI. I care most about checking that what the AI says it did is what it actually did.
             </p>
           </div>
-        </motion.div>
+        </div>
       </div>
     </div>
   </section>
@@ -773,7 +902,7 @@ const Contact = () => {
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!endpoint) {
-      setMsg({ type: 'error', text: 'Contact form is not configured yet. Please try again later.' });
+      setMsg({ type: 'error', text: '現在フォームをご利用いただけません。' });
       return;
     }
     const form = event.currentTarget;
@@ -789,72 +918,103 @@ const Contact = () => {
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, email, message, _subject: `Portfolio contact from ${name || 'Website visitor'}` }),
       });
-      const payload = await res.json().catch(() => null);
-      if (!res.ok) {
-        const errorText = Array.isArray(payload?.errors)
-          ? payload.errors.map((item: { message?: string }) => item.message).filter(Boolean).join(' ')
-          : null;
-        throw new Error(errorText || 'Message could not be sent.');
-      }
+      if (!res.ok) throw new Error('send failed');
       form.reset();
-      setMsg({ type: 'success', text: 'Message sent successfully. I will get back to you soon.' });
-    } catch (error) {
-      setMsg({ type: 'error', text: error instanceof Error ? error.message : 'Message could not be sent.' });
+      setMsg({ type: 'success', text: 'メッセージを送信しました。折り返しご連絡します。' });
+    } catch {
+      setMsg({ type: 'error', text: '送信できませんでした。入力内容を確認して、もう一度お試しください。' });
     } finally {
       setSending(false);
     }
   };
 
-  const field = 'w-full text-sm p-3.5 rounded-lg outline-none transition-colors placeholder:text-[#3d4a61]';
+  const fieldStyle: React.CSSProperties = {
+    width: '100%',
+    minHeight: 48,
+    padding: '12px 14px',
+    border: `1px solid ${T.lineStrong}`,
+    borderRadius: 5,
+    background: T.panel,
+    color: T.ink,
+    font: 'inherit',
+    fontSize: 16,
+    lineHeight: 1.5,
+  };
 
   return (
-    <section id="contact" className="py-24 px-5 md:px-10 border-t" style={{ background: T.bg, borderColor: T.lineSoft }}>
-      <div className="max-w-3xl mx-auto">
-        <motion.div {...reveal} className="mb-12">
-          <span className="mono text-[11px] uppercase tracking-[0.25em] mb-4 flex items-center gap-3" style={{ color: T.verify }}>
-            <span className="inline-block w-8 h-px" style={{ background: T.verify }} />
-            Contact
-          </span>
-          <h2 className="jp-display text-3xl md:text-5xl font-bold mb-4" style={{ color: T.ink }}>一緒に作りませんか。</h2>
-          <p className="text-sm leading-relaxed" style={{ color: T.dim }}>Webアプリ開発、AIを使った業務の自動化、社内へのAI導入のご相談など、お気軽にどうぞ。</p>
-        </motion.div>
+    <section id="contact" className="px-5 md:px-8 scroll-mt-20" style={{ background: T.panel, paddingBlock: 'var(--section-space)' }}>
+      <div className="mx-auto" style={{ maxWidth: 720 }}>
+        <div className="mb-10">
+          <h2 className="type-section">お問い合わせ</h2>
+          <p className="type-body mt-4" style={{ color: T.body }}>
+            採用・面談のご連絡、Webアプリ開発や業務自動化のご相談など、お気軽にご連絡ください。
+          </p>
+        </div>
 
-        <form className="w-full space-y-7" onSubmit={handleSubmit}>
+        <form className="w-full space-y-6" onSubmit={handleSubmit}>
           <div className="grid md:grid-cols-2 gap-6">
             <div>
-              <label htmlFor="name" className="block text-[10px] mono uppercase tracking-widest mb-2" style={{ color: T.faint }}>Name</label>
-              <input type="text" id="name" name="name" required className={field} placeholder="Your Name" style={{ background: T.panel, border: `1px solid ${T.line}`, color: T.ink }} />
+              <label htmlFor="name" className="block text-sm font-medium mb-2" style={{ color: T.ink }}>
+                お名前<span className="type-caption ml-1.5" style={{ color: T.muted }}>（必須）</span>
+              </label>
+              <input type="text" id="name" name="name" required style={fieldStyle} placeholder="山田 太郎" />
             </div>
             <div>
-              <label htmlFor="email" className="block text-[10px] mono uppercase tracking-widest mb-2" style={{ color: T.faint }}>Email</label>
-              <input type="email" id="email" name="email" required className={field} placeholder="your@email.com" style={{ background: T.panel, border: `1px solid ${T.line}`, color: T.ink }} />
+              <label htmlFor="email" className="block text-sm font-medium mb-2" style={{ color: T.ink }}>
+                メールアドレス<span className="type-caption ml-1.5" style={{ color: T.muted }}>（必須）</span>
+              </label>
+              <input type="email" id="email" name="email" required style={fieldStyle} placeholder="you@example.com" />
             </div>
           </div>
           <div>
-            <label htmlFor="message" className="block text-[10px] mono uppercase tracking-widest mb-2" style={{ color: T.faint }}>Message</label>
-            <textarea id="message" name="message" rows={6} required className={`${field} resize-none`} placeholder="Tell me about your project..." style={{ background: T.panel, border: `1px solid ${T.line}`, color: T.ink }} />
+            <label htmlFor="message" className="block text-sm font-medium mb-2" style={{ color: T.ink }}>
+              お問い合わせ内容<span className="type-caption ml-1.5" style={{ color: T.muted }}>（必須）</span>
+            </label>
+            <textarea id="message" name="message" required rows={6} style={{ ...fieldStyle, minHeight: 160, resize: 'vertical' }} placeholder="ご用件をお聞かせください" />
           </div>
-          <div className="flex gap-4 pt-1">
-            <button type="submit" disabled={sending || !endpoint} className="px-8 py-3 rounded-lg text-xs font-bold tracking-[0.18em] uppercase transition-transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed" style={{ background: T.verify, color: '#052e22' }}>
-              {sending ? 'Sending...' : 'Send Message'}
+          <div className="flex flex-wrap items-center gap-4 pt-1">
+            <button
+              type="submit"
+              disabled={sending}
+              className="inline-flex items-center justify-center px-7 rounded-[5px] text-base font-medium transition-colors disabled:cursor-not-allowed"
+              style={{
+                minHeight: 48,
+                background: sending ? 'var(--color-disabled-bg)' : T.primary,
+                color: sending ? 'var(--color-disabled-text)' : T.inverse,
+              }}
+            >
+              {sending ? '送信しています…' : 'メッセージを送信'}
             </button>
-            <button type="reset" className="px-8 py-3 rounded-lg border text-xs font-bold tracking-[0.18em] uppercase transition-colors" style={{ borderColor: T.line, color: T.dim }}>Reset</button>
+            <button type="reset" className="text-sm font-medium px-2 py-2" style={{ color: T.muted, minHeight: 44 }}>
+              入力をクリア
+            </button>
           </div>
-          {msg && <p aria-live="polite" className={`text-sm ${msg.type === 'success' ? 'text-emerald-400' : 'text-red-400'}`}>{msg.text}</p>}
+          {msg && (
+            <p aria-live="polite" className="text-[15px] font-medium flex items-center gap-2" style={{ color: msg.type === 'success' ? T.success : T.error }}>
+              {msg.type === 'success' && <Check size={16} />}
+              {msg.text}
+            </p>
+          )}
         </form>
 
-        <div className="flex items-center gap-5 mt-14">
+        <div className="flex items-center gap-5 mt-14 pt-8 border-t" style={{ borderColor: T.lineSoft }}>
           {[
             { icon: <XLogo size={15} />, href: X_URL, label: 'X（@Kagura_AL_AI）' },
             { icon: <Github size={15} />, href: GITHUB_URL, label: 'GitHub' },
           ].map((l) => (
-            <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" aria-label={l.label}
-              className="flex items-center justify-center w-10 h-10 rounded-full border transition-colors"
-              style={{ borderColor: T.line, color: T.dim }}>
+            <a
+              key={l.href}
+              href={l.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={l.label}
+              className="flex items-center justify-center rounded-full border transition-colors"
+              style={{ width: 44, height: 44, borderColor: T.lineStrong, color: T.body, background: T.panel }}
+            >
               {l.icon}
             </a>
           ))}
-          <p className="ml-auto text-[10px] mono uppercase tracking-widest" style={{ color: T.faint }}>&copy; {new Date().getFullYear()} AL Portfolio</p>
+          <p className="ml-auto type-caption" style={{ color: T.muted }}>&copy; {new Date().getFullYear()} AL Portfolio</p>
         </div>
       </div>
     </section>
@@ -862,7 +1022,7 @@ const Contact = () => {
 };
 
 const App = () => (
-  <div className="min-h-screen" style={{ background: T.bg, color: T.ink }}>
+  <div className="min-h-screen" style={{ background: T.bg, color: T.body }}>
     <Nav />
     <main>
       <Hero />

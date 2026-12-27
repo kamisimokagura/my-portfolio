@@ -1,49 +1,188 @@
 <!DOCTYPE html>
-<html lang="ja" class="scroll-smooth" style="background:#070b14">
+<html lang="ja" class="scroll-smooth">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AL | AI-Native Engineer</title>
+    <title>AL | AI駆動開発のエンジニア</title>
     <meta name="description" content="ALのポートフォリオ。複数のAIに役割を分けて任せ、Webアプリや業務の自動化ツールを企画から本番運用まで届けます。" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="AL | AI-Native Engineer" />
+    <meta property="og:title" content="AL | AI駆動開発のエンジニア" />
     <meta property="og:description" content="複数のAIに役割を分けて任せ、Webアプリや業務の自動化ツールを企画から本番運用まで届けます。" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:site" content="@Kagura_AL_AI" />
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
     <style>
+      /* ----------------------------------------------------------------
+         開発図録 — design tokens (shigure design spec v1.0)
+         Carbon x Primer x デジタル庁 backbone, light editorial catalogue
+      ----------------------------------------------------------------- */
+      :root {
+        /* Surfaces */
+        --color-bg:              #F5F7F8;
+        --color-panel:           #FFFFFF;
+        --color-panel-subtle:    #EAF0F4;
+        --color-panel-hover:     #F0F4F7;
+        --color-media:           #E4E9ED;
+
+        /* Borders */
+        --color-line-soft:       #E2E7EB;
+        --color-line:            #C9D1D8;
+        --color-line-strong:     #707B87;
+
+        /* Text */
+        --color-ink:             #191D21;
+        --color-body:            #434C55;
+        --color-muted:           #59636E;
+        --color-inverse:         #FFFFFF;
+
+        /* Accent — the blue pencil that marks what was verified */
+        --color-accent:          #174EB6;
+        --color-accent-hover:    #103B8D;
+        --color-accent-active:   #0C2D70;
+        --color-accent-subtle:   #E9F0FF;
+        --color-accent-line:     #99B5EC;
+
+        /* Interaction */
+        --color-primary:         #191D21;
+        --color-primary-hover:   #30373E;
+        --color-primary-active:  #101316;
+        --color-focus:           #174EB6;
+        --color-disabled-bg:     #E2E7EB;
+        --color-disabled-text:   #59636E;
+
+        /* Feedback */
+        --color-success:         #116445;
+        --color-success-bg:      #E6F4ED;
+        --color-error:           #B42318;
+        --color-error-bg:        #FFF0EF;
+        --color-warning:         #855400;
+        --color-warning-bg:      #FFF4D6;
+
+        /* Modal scrim */
+        --color-scrim:           #191D218C;
+
+        /* Fonts */
+        --font-sans: "IBM Plex Sans", "IBM Plex Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+        --font-jp: "IBM Plex Sans JP", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+        --font-code: ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+        /* Layout */
+        --page-gutter: 20px;
+        --grid-gap: 16px;
+        --section-space: 56px;
+        --content-max: 1280px;
+        --nav-height: 64px;
+
+        /* Radii & motion */
+        --radius-xs: 3px;
+        --radius-sm: 5px;
+        --radius-md: 8px;
+        --radius-lg: 12px;
+        --duration-fast: 120ms;
+        --duration-base: 180ms;
+        --duration-dialog: 240ms;
+        --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+      }
+
+      @media (min-width: 768px) {
+        :root {
+          --page-gutter: 32px;
+          --grid-gap: 20px;
+          --section-space: 72px;
+        }
+      }
+      @media (min-width: 1100px) {
+        :root {
+          --page-gutter: 48px;
+          --grid-gap: 24px;
+          --section-space: 96px;
+        }
+      }
+
       body {
-        font-family: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', sans-serif;
-        background: #070b14;
-        color: #e8eef7;
-        overflow-x: hidden;
+        font-family: var(--font-sans);
+        font-size: 1rem;
+        font-weight: 400;
+        line-height: 1.75;
+        letter-spacing: 0.01em;
+        color: var(--color-body);
+        background: var(--color-bg);
+        line-break: strict;
+        word-break: normal;
       }
 
-      .grotesk { font-family: 'Space Grotesk', 'Zen Kaku Gothic New', sans-serif; }
-      .mono { font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace; }
-      .jp-display { font-family: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', sans-serif; }
-
-      /* focus visibility for keyboard users */
-      input:focus, textarea:focus {
-        border-color: #34d399 !important;
+      h1, h2, h3, .jp-display {
+        font-family: var(--font-jp);
+        color: var(--color-ink);
       }
 
-      /* Custom Scrollbar */
-      ::-webkit-scrollbar {
+      .numeric { font-variant-numeric: tabular-nums; }
+
+      .type-display {
+        font-size: clamp(2.375rem, 5vw, 4rem);
+        font-weight: 700;
+        line-height: 1.24;
+        letter-spacing: -0.01em;
+      }
+      .type-section {
+        font-size: clamp(1.875rem, 3.2vw, 2.5rem);
+        font-weight: 700;
+        line-height: 1.35;
+        letter-spacing: -0.01em;
+      }
+      .type-card-title {
+        font-size: clamp(1.125rem, 1.5vw, 1.25rem);
+        font-weight: 700;
+        line-height: 1.5;
+        letter-spacing: 0;
+      }
+      .type-body {
+        font-size: 1rem;
+        line-height: 1.75;
+        letter-spacing: 0.01em;
+      }
+      .type-caption {
+        font-size: 0.875rem;
+        line-height: 1.6;
+        letter-spacing: 0.01em;
+      }
+
+      /* focus is always visible — the blue pencil circle */
+      :where(a, button, input, textarea, select):focus-visible {
+        outline: 3px solid var(--color-focus);
+        outline-offset: 3px;
+      }
+
+      /* verification bracket — the site's own signature mark */
+      .verify-bracket {
+        position: relative;
+        background: var(--color-accent-subtle);
+        color: var(--color-accent);
+        border-radius: 3px;
+      }
+      .verify-bracket::before,
+      .verify-bracket::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
         width: 8px;
+        border-block: 2px solid var(--color-accent);
+        pointer-events: none;
       }
-      ::-webkit-scrollbar-track {
-        background: #070b14;
-      }
-      ::-webkit-scrollbar-thumb {
-        background: #1c2942;
-        border-radius: 4px;
-      }
-      ::-webkit-scrollbar-thumb:hover {
-        background: #2a3c5c;
+      .verify-bracket::before { left: 0; border-left: 2px solid var(--color-accent); }
+      .verify-bracket::after { right: 0; border-right: 2px solid var(--color-accent); }
+
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
       }
     </style>
   <script type="importmap">
