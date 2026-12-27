@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1280px;height:720px;background:#0a0a0a;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.win{width:1180px;height:660px;background:#16181d;border-radius:12px;border:1px solid #2a2d35;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6);display:flex;flex-direction:column}
+.chrome{height:44px;background:#1d2026;display:flex;align-items:center;padding:0 18px;gap:8px;border-bottom:1px solid #2a2d35;flex-shrink:0}
+.dot{width:12px;height:12px;border-radius:50%}.dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+.ctitle{flex:1;text-align:center;color:#8b93a1;font-size:13px;margin-right:60px}
+.body{flex:1;padding:24px 28px;display:flex;flex-direction:column;gap:16px;min-height:0}
+.stats{display:flex;gap:14px}
+.stat{flex:1;background:#1a1d23;border:1px solid #262a32;border-radius:10px;padding:14px 18px;opacity:0;transform:translateY(8px)}
+.stat .l{color:#7d8492;font-size:12px;margin-bottom:6px}
+.stat .v{color:#e6eaf2;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat .v small{font-size:13px;color:#8b93a1;font-weight:400}
+.stat .v.g{color:#34d399}.stat .v.b{color:#4d9fff}.stat .v.a{color:#fbbf24}
+.cols{display:flex;gap:14px;flex:1;min-height:0}
+.col{flex:1;background:#14161b;border:1px solid #232730;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.col h4{color:#8b93a1;font-size:12px;font-weight:600;display:flex;justify-content:space-between}
+.col h4 .cnt{color:#4d9fff}
+.card{background:#1d2129;border:1px solid #2b303c;border-radius:8px;padding:11px 13px;opacity:0;transform:translateY(8px)}
+.card .t{color:#dfe4ed;font-size:13px;margin-bottom:5px}
+.card .m{color:#6d7480;font-size:11px;display:flex;justify-content:space-between}
+.card .m .who{color:#8b93a1}
+.badge{font-size:10px;padding:2px 8px;border-radius:99px}
+.badge.prog{background:#142b4d;color:#5ea2ff}
+.badge.done{background:#14352a;color:#4ce1a0}
+.badge.review{background:#3a2c12;color:#fbbf24}
+.flash{animation:flash .8s}
+@keyframes flash{0%{box-shadow:0 0 0 2px #34d399}100%{box-shadow:none}}
+.caption{position:absolute;right:16px;bottom:10px;color:#555c68;font-size:11px}
+.stage{position:relative;width:1280px;height:720px;display:flex;align-items:center;justify-content:center}
+</style></head><body>
+<div class="stage"><div class="win">
+<div class="chrome"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="ctitle">業務ダッシュボード</span></div>
+<div class="body">
+  <div class="stats">
+    <div class="stat" id="s1"><div class="l">進行中の作業</div><div class="v b" id="sv1">0</div></div>
+    <div class="stat" id="s2"><div class="l">今週の完了</div><div class="v g" id="sv2">0</div></div>
+    <div class="stat" id="s3"><div class="l">確認待ち</div><div class="v a" id="sv3">0</div></div>
+  </div>
+  <div class="cols">
+    <div class="col"><h4>進行中 <span class="cnt" id="c1"></span></h4><div id="prog"></div></div>
+    <div class="col"><h4>確認待ち <span class="cnt" id="c2"></span></h4><div id="rev"></div></div>
+    <div class="col"><h4>完了 <span class="cnt" id="c3"></span></h4><div id="done"></div></div>
+  </div>
+</div>
+</div><div class="caption">イメージ（実際の画面ではありません）</div></div>
+<script>
+const tl=[];function at(t,fn){tl.push([t,fn]);}
+function countTo(id,final,startT,dur){const el=document.getElementById(id);const steps=Math.round(dur/50);for(let i=1;i<=steps;i++){at(startT+i*50,()=>{el.textContent=Math.round(final*i/steps);});}}
+function addCard(colId,html,startT){at(startT,()=>{const c=document.createElement('div');c.className='card';c.innerHTML=html;document.getElementById(colId).appendChild(c);requestAnimationFrame(()=>{c.style.transition='all .45s cubic-bezier(.2,.8,.3,1)';c.style.opacity=1;c.style.transform='translateY(0)';});});return html;}
+// stats appear
+['s1','s2','s3'].forEach((id,i)=>{at(400+i*200,()=>{const s=document.getElementById(id);s.style.transition='all .45s';s.style.opacity=1;s.style.transform='translateY(0)';});});
+countTo('sv1',6,800,1000);countTo('sv2',14,800,1000);countTo('sv3',2,800,1000);
+// cards appear
+addCard('prog','<div class="t">月次レポートの自動集計</div><div class="m"><span class="who">Aさん</span><span class="badge prog">進行中</span></div>',1400);
+addCard('prog','<div class="t">予約フォームの入力チェック</div><div class="m"><span class="who">Bさん</span><span class="badge prog">進行中</span></div>',1700);
+addCard('rev','<div class="t">新規ページの文言レビュー</div><div class="m"><span class="who">Cさん</span><span class="badge review">確認待ち</span></div>',2000);
+addCard('done','<div class="t">在庫リストの同期</div><div class="m"><span class="who">Aさん</span><span class="badge done">完了</span></div>',2300);
+addCard('done','<div class="t">問い合わせ分類の自動化</div><div class="m"><span class="who">Dさん</span><span class="badge done">完了</span></div>',2600);
+// counters on col headers
+at(3000,()=>{document.getElementById('c1').textContent='2';document.getElementById('c2').textContent='1';document.getElementById('c3').textContent='2';});
+// a card moves from prog to done
+at(4200,()=>{
+  const progCol=document.getElementById('prog');
+  const first=progCol.querySelector('.card');
+  if(first){
+    first.style.transition='all .5s cubic-bezier(.2,.8,.3,1)';
+    first.style.transform='translateX(30px) scale(.96)';
+    first.style.opacity=0;
+  }
+});
+at(4800,()=>{
+  const progCol=document.getElementById('prog');
+  const first=progCol.querySelector('.card');
+  if(first)first.remove();
+  const c=document.createElement('div');c.className='card flash';
+  c.innerHTML='<div class="t">月次レポートの自動集計</div><div class="m"><span class="who">Aさん</span><span class="badge done">完了</span></div>';
+  document.getElementById('done').prepend(c);
+  requestAnimationFrame(()=>{c.style.transition='all .45s';c.style.opacity=1;c.style.transform='translateY(0)';});
+  document.getElementById('c1').textContent='1';
+  document.getElementById('c3').textContent='3';
+  const sv2=document.getElementById('sv2');sv2.textContent='15';
+});
+// a new card appears in prog (live feel)
+addCard('prog','<div class="t">データ移行のチェック</div><div class="m"><span class="who">Eさん</span><span class="badge prog">進行中</span></div>',6000);
+at(6500,()=>{document.getElementById('c1').textContent='2';const sv1=document.getElementById('sv1');sv1.textContent='6';});
+const t0=performance.now();
+function loop(){const now=performance.now()-t0;for(const[t,fn]of tl){if(!fn.done&&now>=t){fn.done=true;fn();}}if(now<10000)requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+</script></body></html>

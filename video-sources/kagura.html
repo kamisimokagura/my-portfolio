@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1280px;height:720px;background:#0a0a0a;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.win{width:1180px;height:660px;background:#12141a;border-radius:12px;border:1px solid #2a2d35;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6);display:flex;flex-direction:column}
+.chrome{height:44px;background:#1a1d23;display:flex;align-items:center;padding:0 18px;gap:8px;border-bottom:1px solid #2a2d35;flex-shrink:0}
+.dot{width:12px;height:12px;border-radius:50%}.dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+.ctitle{flex:1;text-align:center;color:#8b93a1;font-size:13px;margin-right:60px}
+.body{flex:1;padding:24px 30px;display:flex;flex-direction:column;gap:14px;min-height:0}
+.searchrow{display:flex;gap:12px}
+.searchbox{flex:1;background:#1a1e26;border:1px solid #2e3340;border-radius:8px;height:46px;display:flex;align-items:center;padding:0 16px;color:#e6eaf2;font-size:15.5px;gap:10px;font-family:ui-monospace,monospace}
+.searchbox .icon{color:#a78bfa}
+.cursor{display:inline-block;width:2px;height:18px;background:#a78bfa;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.engines{display:flex;gap:10px}
+.eng{flex:1;background:#171a21;border:1px solid #252a34;border-radius:8px;padding:9px 13px;display:flex;align-items:center;gap:9px;opacity:.4}
+.eng .st{width:8px;height:8px;border-radius:50%;background:#39404c}
+.eng.run{border-color:#2f6df6;opacity:1}
+.eng.run .st{background:#4d9fff;animation:pulse 1s infinite}
+.eng.done{border-color:#22c07a;opacity:1}
+.eng.done .st{background:#34d399;animation:none}
+@keyframes pulse{50%{opacity:.3}}
+.eng .n{color:#c8cfdb;font-size:13px;font-family:ui-monospace,monospace}
+.eng .r{margin-left:auto;color:#5c6470;font-size:11px;font-variant-numeric:tabular-nums}
+.eng.done .r{color:#34d399}
+.results{flex:1;background:#14161d;border:1px solid #232833;border-radius:10px;padding:14px 18px;min-height:0;overflow:hidden}
+.results h4{color:#8b93a1;font-size:12px;margin-bottom:9px;display:flex;justify-content:space-between}
+.results h4 .conf{color:#a78bfa}
+.res{display:flex;align-items:center;gap:11px;padding:8px 0;border-bottom:1px solid #1c2029;opacity:0;transform:translateY(8px)}
+.res:last-child{border:none}
+.res .sc{font-family:ui-monospace,monospace;font-size:12px;color:#a78bfa;width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.res .tt{color:#dfe4ed;font-size:13px}
+.res .srcs{margin-left:auto;display:flex;gap:5px}
+.chip{font-size:9.5px;padding:2px 7px;border-radius:99px;background:#1a2030;color:#5ea2ff;font-family:ui-monospace,monospace}
+.chip.multi{background:#251d40;color:#a78bfa}
+.caption{position:absolute;right:16px;bottom:10px;color:#555c68;font-size:11px}
+.stage{position:relative;width:1280px;height:720px;display:flex;align-items:center;justify-content:center}
+</style></head><body>
+<div class="stage"><div class="win">
+<div class="chrome"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="ctitle">kagura-search — 複数エンジン横断検索</span></div>
+<div class="body">
+  <div class="searchrow"><div class="searchbox"><span class="icon">⌕</span><span id="typed"></span><span class="cursor" id="cur"></span></div></div>
+  <div class="engines">
+    <div class="eng" id="g1"><span class="st"></span><span class="n">google</span><span class="r"></span></div>
+    <div class="eng" id="g2"><span class="st"></span><span class="n">bing</span><span class="r"></span></div>
+    <div class="eng" id="g3"><span class="st"></span><span class="n">duckduckgo</span><span class="r"></span></div>
+    <div class="eng" id="g4"><span class="st"></span><span class="n">brave</span><span class="r"></span></div>
+  </div>
+  <div class="results">
+    <h4>統合結果 — 重複を束ねて信頼度順<span class="conf" id="conf"></span></h4>
+    <div id="rlist"></div>
+  </div>
+</div>
+</div><div class="caption">イメージ（実際の画面ではありません）</div></div>
+<script>
+const tl=[];function at(t,fn){tl.push([t,fn]);}
+const Q='claude code hooks 設定方法';
+const typed=document.getElementById('typed');
+for(let i=0;i<Q.length;i++){at(500+i*70,()=>{typed.textContent=Q.slice(0,i+1);});}
+at(500+Q.length*70+150,()=>{document.getElementById('cur').style.display='none';['g1','g2','g3','g4'].forEach(g=>document.getElementById(g).classList.add('run'));});
+const fin=[['g1',12,2300],['g2',9,2700],['g3',11,3100],['g4',8,3500]];
+fin.forEach(([gid,n,t])=>{at(t,()=>{const e=document.getElementById(gid);e.classList.remove('run');e.classList.add('done');e.querySelector('.r').textContent=n+'件';});});
+const rows=[
+['0.97','公式ドキュメント：hooksの設定リファレンス',['google','bing','ddg'],true],
+['0.91','実践ガイド：hooksで自動化する開発フロー',['google','brave'],true],
+['0.84','settings.jsonの全項目を読み解く',['bing'],false],
+['0.79','hooksの作り方とデバッグ',['ddg','brave'],true],
+['0.72','CIに組み込む静的検査の例',['google'],false],
+];
+rows.forEach(([sc,tt,srcs,multi],i)=>{
+  at(4100+i*380,()=>{
+    const r=document.createElement('div');r.className='res';
+    r.innerHTML='<span class="sc">'+sc+'</span><span class="tt">'+tt+'</span><span class="srcs">'+srcs.map(s=>'<span class="chip'+(multi?' multi':'')+'">'+s+'</span>').join('')+'</span>';
+    document.getElementById('rlist').appendChild(r);
+    requestAnimationFrame(()=>{r.style.transition='all .4s cubic-bezier(.2,.8,.3,1)';r.style.opacity=1;r.style.transform='translateY(0)';});
+  });
+});
+at(6400,()=>{document.getElementById('conf').textContent='複数エンジン一致ほど信頼度↑';});
+const t0=performance.now();
+function loop(){const now=performance.now()-t0;for(const[t,fn]of tl){if(!fn.done&&now>=t){fn.done=true;fn();}}if(now<10000)requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+</script></body></html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1280px;height:720px;background:#0a0a0a;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.win{width:1180px;height:660px;background:#131419;border-radius:12px;border:1px solid #2a2d35;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6);display:flex;flex-direction:column;position:relative}
+.chrome{height:44px;background:#1a1d22;display:flex;align-items:center;padding:0 18px;gap:8px;border-bottom:1px solid #2a2d35;flex-shrink:0;z-index:2}
+.dot{width:12px;height:12px;border-radius:50%}.dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+.ctitle{flex:1;text-align:center;color:#8b93a1;font-size:13px;margin-right:60px}
+.tree-area{flex:1;position:relative;background:radial-gradient(ellipse at 50% 110%,#1a2030 0%,#131419 60%)}
+svg{position:absolute;inset:0;width:100%;height:100%}
+.edge{stroke:#2c3340;stroke-width:2;fill:none}
+.edge.lit{stroke:#4d9fff;stroke-dasharray:200;stroke-dashoffset:200}
+.node{opacity:0}
+.node .box{fill:#1d2129;stroke:#2b303c;stroke-width:1.5}
+.node.unlocked .box{fill:#16283d;stroke:#2f6df6}
+.node.mastered .box{fill:#14352a;stroke:#22c07a}
+.node text{fill:#c8cfdb;font-size:13px;font-family:"Hiragino Sans",sans-serif}
+.node.unlocked text{fill:#8fc1ff}
+.node.mastered text{fill:#6ce8ab}
+.node .pct{font-size:10px;fill:#5c6470}
+.node.mastered .pct{fill:#34d399}
+.hud{position:absolute;top:16px;left:20px;color:#8b93a1;font-size:12px;z-index:2}
+.hud b{color:#e6eaf2;font-size:22px;font-variant-numeric:tabular-nums}
+.hud .xp{color:#4d9fff}
+.pop{position:absolute;background:#16283d;border:1px solid #2f6df6;color:#8fc1ff;font-size:12px;padding:6px 14px;border-radius:8px;opacity:0;z-index:3}
+.caption{position:absolute;right:16px;bottom:10px;color:#555c68;font-size:11px;z-index:2}
+.stage{position:relative;width:1280px;height:720px;display:flex;align-items:center;justify-content:center}
+</style></head><body>
+<div class="stage"><div class="win">
+<div class="chrome"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="ctitle">YGGDRASIL — スキルツリー</span></div>
+<div class="tree-area">
+<div class="hud">解放済みスキル <b id="cnt">0</b> <span class="xp">／ XP <span id="xp">0</span></span></div>
+<svg viewBox="0 0 1180 570">
+  <path class="edge" id="e1" d="M590,520 C590,470 420,460 350,400"/>
+  <path class="edge" id="e2" d="M590,520 C590,460 760,460 830,400"/>
+  <path class="edge" id="e3" d="M350,400 C350,340 260,330 230,270"/>
+  <path class="edge" id="e4" d="M350,400 C350,330 440,330 470,270"/>
+  <path class="edge" id="e5" d="M830,400 C830,340 740,330 710,270"/>
+  <path class="edge" id="e6" d="M830,400 C830,330 920,330 950,270"/>
+  <path class="edge" id="e7" d="M470,270 C470,200 530,180 560,130"/>
+  <path class="edge" id="e8" d="M710,270 C710,200 650,180 620,130"/>
+  <g class="node" id="n0" transform="translate(520,488)"><rect class="box" x="-70" y="-24" width="140" height="48" rx="10"/><text x="0" y="-2" text-anchor="middle">HTML / CSS</text><text class="pct" x="0" y="15" text-anchor="middle">土台</text></g>
+  <g class="node" id="n1" transform="translate(280,368)"><rect class="box" x="-70" y="-24" width="140" height="48" rx="10"/><text x="0" y="-2" text-anchor="middle">JavaScript</text><text class="pct" x="0" y="15" text-anchor="middle"></text></g>
+  <g class="node" id="n2" transform="translate(760,368)"><rect class="box" x="-70" y="-24" width="140" height="48" rx="10"/><text x="0" y="-2" text-anchor="middle">デザイン</text><text class="pct" x="0" y="15" text-anchor="middle"></text></g>
+  <g class="node" id="n3" transform="translate(160,238)"><rect class="box" x="-70" y="-24" width="140" height="48" rx="10"/><text x="0" y="-2" text-anchor="middle">React</text><text class="pct" x="0" y="15" text-anchor="middle"></text></g>
+  <g class="node" id="n4" transform="translate(400,238)"><rect class="box" x="-70" y="-24" width="140" height="48" rx="10"/><text x="0" y="-2" text-anchor="middle">TypeScript</text><text class="pct" x="0" y="15" text-anchor="middle"></text></g>
+  <g class="node" id="n5" transform="translate(640,238)"><rect class="box" x="-70" y="-24" width="140" height="48" rx="10"/><text x="0" y="-2" text-anchor="middle">Next.js</text><text class="pct" x="0" y="15" text-anchor="middle"></text></g>
+  <g class="node" id="n6" transform="translate(880,238)"><rect class="box" x="-70" y="-24" width="140" height="48" rx="10"/><text x="0" y="-2" text-anchor="middle">動画編集</text><text class="pct" x="0" y="15" text-anchor="middle"></text></g>
+  <g class="node" id="n7" transform="translate(490,98)"><rect class="box" x="-80" y="-24" width="160" height="48" rx="10"/><text x="0" y="-2" text-anchor="middle">AI駆動開発</text><text class="pct" x="0" y="15" text-anchor="middle">現在進行形</text></g>
+  <g class="node" id="n8" transform="translate(680,98)"><rect class="box" x="-80" y="-24" width="160" height="48" rx="10"/><text x="0" y="-2" text-anchor="middle">LLM連携</text><text class="pct" x="0" y="15" text-anchor="middle"></text></g>
+</svg>
+<div class="pop" id="pop" style="left:530px;top:280px">✓ スキル解放！</div>
+</div>
+</div><div class="caption">イメージ（実際の画面ではありません）</div></div>
+<script>
+const tl=[];function at(t,fn){tl.push([t,fn]);}
+let cnt=0,xp=0;
+function unlock(nid,eid,t){
+  if(eid) at(t-300,()=>{document.getElementById(eid).classList.add('lit');document.getElementById(eid).style.transition='stroke-dashoffset .5s ease-out';document.getElementById(eid).style.strokeDashoffset=0;});
+  at(t,()=>{
+    const n=document.getElementById(nid);
+    n.style.transition='opacity .4s';n.style.opacity=1;
+    setTimeout(()=>n.classList.add('unlocked'),50);
+    cnt++;xp+=120;
+    document.getElementById('cnt').textContent=cnt;
+    document.getElementById('xp').textContent=xp;
+  });
+}
+unlock('n0',null,600);
+unlock('n1','e1',1500);
+unlock('n2','e2',2100);
+unlock('n3','e3',2900);
+unlock('n4','e4',3400);
+unlock('n5','e5',4400);
+unlock('n6','e6',4900);
+at(5600,()=>{const p=document.getElementById('pop');p.style.transition='all .35s';p.style.opacity=1;p.style.transform='translateY(-6px)';});
+at(6100,()=>{document.getElementById('pop').style.opacity=0;});
+unlock('n7','e7',6200);
+unlock('n8','e8',6800);
+// n0..n3 become mastered gradually
+['n0','n1','n4','n3'].forEach((id,i)=>{at(7400+i*250,()=>{document.getElementById(id).classList.remove('unlocked');document.getElementById(id).classList.add('mastered');});});
+const t0=performance.now();
+function loop(){const now=performance.now()-t0;for(const[t,fn]of tl){if(!fn.done&&now>=t){fn.done=true;fn();}}if(now<10000)requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+</script></body></html>
