@@ -44,7 +44,7 @@ export const SCOPE_LABEL: Record<Scope, { en: string; jp: string; hint: string }
 };
 
 export const projects: Project[] = [
-  // ---- 業務（SNSスクール運用会社から業務委託。社名・製品名は伏せています） ----
+  // ---- 業務（Webサービス運営会社から業務委託。社名・製品名は伏せています） ----
   {
     id: 'w-vote',
     title: '社内向け 情報検索・意思決定支援アプリ',
@@ -515,9 +515,9 @@ export const aiTimeline = [
   { when: '2024', text: 'AIを業務に活用し始める' },
   { when: '2024.12', text: 'AI×エンジニアのオンラインスクールを修了' },
   { when: '2025.05', text: 'X で発信を始める。個人開発の記録や、AIサービスを実際に使った感想とその本質を書いている' },
-  { when: '2026.03', text: 'SNSスクール運用会社と業務委託契約（CTO室所属のAIエンジニア）。社内ツールの開発と生成AIの活用推進を担当' },
+  { when: '2026.03', text: 'Webサービス運営会社と業務委託契約（AIエンジニア）。社内向けWebアプリの開発と生成AIの活用導入支援を担当' },
   { when: '2026.08', text: 'ハッカソンで YGGDRASIL を発表' },
-  { when: '2026.11', text: '社内業務可視化Webアプリを社内で公開。情報収集・検証・配信支援の仕組みも運用開始' },
+  { when: '2026.11', text: '社内の情報基盤と業務フローを整理し、検索・集計・配信の仕組みを段階的に本番投入' },
 ];
 
 export const aiServices = [
