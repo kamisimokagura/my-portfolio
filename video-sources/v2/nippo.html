@@ -61,7 +61,7 @@
           </div>
           <div class="sheet" id="sheet">
             <div class="sh">Google Sheets — 勤怠日報 2026-08</div>
-            <table><tr><td class="hd">日付</td><td class="hd">時間帯</td><td class="hd">内容</td></tr><tr><td>8/14</td><td class="fill">09:00–10:30</td><td class="fill">検索アプリの投票集計まわり…</td></tr></table>
+            <table><tr><td class="hd">日付</td><td class="hd">時間帯</td><td class="hd">内容</td></tr><tr><td>8/14</td><td class="fill">09:00–10:30</td><td class="fill">検索アプリの投票集計まわり…</td></tr><tr><td>8/14</td><td class="fill">10:30–12:00</td><td class="fill">テストの追加とレビュー対応</td></tr><tr><td>8/14</td><td class="fill">13:00–14:30</td><td class="fill">週次ミーティング・共有資料</td></tr><tr><td>8/14</td><td style="color:var(--mut)">14:30–17:00</td><td style="color:var(--mut)">（追って書き込み）</td></tr></table>
           </div>
         </div>
       </div>
@@ -79,7 +79,9 @@ scene('main', 100);
 const acts = [
   ['09:00','エディタ — vote/page.tsx'], ['09:30','エディタ — redis.ts'], ['10:00','ターミナル — vitest run'],
   ['10:30','PRレビュー — GitHub'], ['11:00','エディタ — test修正'], ['11:30','ドキュメント閲覧'],
+  ['12:00','— 昼休憩 —'],
   ['13:00','Meet — 週次ミーティング'], ['13:30','スライド編集'], ['14:00','エディタ — schema.ts'],
+  ['14:30','エディタ — schema.test.ts'], ['15:00','ターミナル — typecheck'],
 ];
 const slots = $('#slots');
 acts.forEach(([tm, act], i)=>{
@@ -87,7 +89,7 @@ acts.forEach(([tm, act], i)=>{
   d.className='slot';
   d.innerHTML=`<span class="tm">${tm}</span><span class="act busy">${act}</span>`;
   slots.appendChild(d);
-  show(d, 400 + i*300);
+  show(d, 400 + i*240);
 });
 // draft rows generate
 $all('[data-d]').forEach((r,i)=> show(r, 3800 + i*600));

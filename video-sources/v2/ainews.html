@@ -32,6 +32,16 @@
   <div class="chrome"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="ctitle">情報収集・検証・配信支援の自動化</span></div>
   <div class="vbody">
     <div class="scene" data-scene="main">
+      <div style="display:flex;align-items:center;gap:16px;margin-bottom:4px">
+        <span class="vtitle" style="font-size:15px">週次配信パイプライン</span>
+        <span style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ok)"><span style="width:7px;height:7px;border-radius:50%;background:var(--ok)"></span>稼働中</span>
+        <span style="flex:1"></span>
+        <span style="font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums">収集 <b style="color:var(--ink)" id="st-col">0</b>件</span>
+        <span style="color:var(--line2)">→</span>
+        <span style="font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums">検証通過 <b style="color:var(--ok)" id="st-pass">0</b>件</span>
+        <span style="color:var(--line2)">→</span>
+        <span style="font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums">除外 <b style="color:var(--err)" id="st-fail">0</b>件</span>
+      </div>
       <div class="pipe">
         <div class="stage1">
           <div class="ph">① 収集<span class="badge">公開情報を自動で</span></div>
@@ -40,6 +50,7 @@
           <div class="item" data-col>開発ツールの大型更新<div class="src">公式リリース ・ 31分前</div></div>
           <div class="item" data-col id="baditem">根拠の薄い噂記事<div class="src">まとめサイト ・ 1時間前</div></div>
           <div class="item" data-col>競合サービスの料金改定<div class="src">公式お知らせ ・ 2時間前</div></div>
+          <div style="margin-top:auto;padding-top:10px;border-top:1px solid var(--line);font-size:10.5px;color:var(--mut)">5分ごとに巡回 — RSS + 公式確認</div>
         </div>
         <div class="conn">→</div>
         <div class="stage2">
@@ -49,6 +60,7 @@
           <div class="item" data-ver="pass">開発ツールの大型更新<div class="vd">✓ リリースノートと一致</div></div>
           <div class="item" data-ver="fail">根拠の薄い噂記事<div class="vd">✕ 一次情報が見つからない — 除外</div></div>
           <div class="item" data-ver="pass">競合サービスの料金改定<div class="vd">✓ 公式ページと一致</div></div>
+          <div style="margin-top:auto;padding-top:10px;border-top:1px solid var(--line);font-size:10.5px;color:var(--mut)">一次情報と照合 — 一致しない物は落とす</div>
         </div>
         <div class="conn">→</div>
         <div class="stage3">
@@ -56,6 +68,7 @@
           <div class="draft" data-dr><div class="dt">今週のAIニュース — 配信資料</div><div class="dd">検証済み 4件を部署ごとに分類</div></div>
           <div class="draft" data-dr><div class="dt">表紙・サムネイル</div><div class="dd">デザインテンプレートから生成</div></div>
           <div class="draft" data-dr><div class="dt">投稿文の下書き</div><div class="dd">トーンを社内ルールに合わせて</div></div>
+          <div style="margin-top:auto;padding-top:10px;border-top:1px solid var(--line);font-size:10.5px;color:var(--mut)">Claude が分類と下書きを生成</div>
         </div>
       </div>
       <div class="gatebar" id="gatebar">
@@ -63,8 +76,8 @@
         <span class="gd">配信は人が内容を確認してから実行されます</span>
         <span class="gb" id="approvebtn">承認して配信</span>
       </div>
-      <div class="anno" style="left:60px;top:40px" id="anno-claude">Claude が分類と下書きを生成</div>
-      <div class="anno err" style="left:480px;top:40px" id="anno-exclude">一致しない情報は配信しない</div>
+      <div class="anno" style="left:60px;bottom:96px" id="anno-claude">Claude が分類と下書きを生成</div>
+      <div class="anno err" style="left:430px;bottom:96px" id="anno-exclude">一致しない情報は配信しない</div>
     </div>
   </div>
 </div>
@@ -73,6 +86,9 @@
 <script src="vlib.js"></script>
 <script>
 scene('main', 100);
+countTo($('#st-col'), 42, 500, 2000);
+countTo($('#st-pass'), 38, 3400, 4000);
+countTo($('#st-fail'), 4, 6500, 1500);
 // collect items arrive
 $all('[data-col]').forEach((el,i)=> show(el, 500 + i*450));
 // verification results appear in order

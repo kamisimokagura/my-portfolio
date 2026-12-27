@@ -20,7 +20,7 @@
   .utt.sales .who { color:var(--ok); }
   .utt .partial { color:var(--mut); }
   .rpane { flex:1; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:16px 18px; display:flex; flex-direction:column; gap:10px; }
-  .rpane .rh { font-size:13px; font-weight:700; color:var(--ink); padding-bottom:8px; border-bottom:1px solid var(--line); }
+  .rpane .rh { font-size:13px; font-weight:700; color:var(--ink); padding-bottom:8px; border-bottom:1px solid var(--line); display:flex; align-items:baseline; gap:10px; }
   .sugg { background:var(--accbg); border:1px solid var(--acc); border-radius:9px; padding:11px 14px; opacity:0; transform:translateX(14px); }
   .sugg .st { font-size:13px; color:var(--acc2); font-weight:600; line-height:1.5; }
   .sugg .sw { font-size:11px; color:var(--mut); margin-top:4px; }
@@ -44,18 +44,30 @@
             <div class="utt cust" data-u><span class="who">お客様</span>いまの運用だと、月末の集計に時間がかかっていて…</div>
             <div class="utt sales" data-u><span class="who">営業</span>集計は担当の方が手作業で、という形ですか？</div>
             <div class="utt cust" data-u><span class="who">お客様</span>そうです。2日くらいかかるので、できれば自動化したいですね</div>
-            <div class="utt sales" data-u><span class="who">営業</span>ありがとうございます。似た事例だと…</div>
+            <div class="utt sales" data-u><span class="who">営業</span>ありがとうございます。似た事例だと、月2日かかっていた集計が半日に縮んだ会社さんがあります</div>
+            <div class="utt cust" data-u><span class="who">お客様</span>半日に？それはいいですね。導入にはどれくらいかかるものなんですか</div>
+            <div class="utt sales" data-u><span class="who">営業</span>ご安心ください。初回は設定までこちらで…</div>
           </div>
         </div>
         <div class="rpane">
-          <div class="rh">次に話す内容の候補</div>
+          <div class="rh">次に話す内容の候補<span style="margin-left:auto;font-size:10.5px;color:var(--mut);font-weight:400" id="talkratio">発話比率 — お客様 62% / 営業 38%</span></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap" id="kwrow">
+            <span style="font-size:10px;color:var(--warn);border:1px solid var(--warn);border-radius:99px;padding:2px 9px;opacity:0" data-kw>検知: 月末の集計</span>
+            <span style="font-size:10px;color:var(--warn);border:1px solid var(--warn);border-radius:99px;padding:2px 9px;opacity:0" data-kw>検知: 自動化したい</span>
+            <span style="font-size:10px;color:var(--acc2);border:1px solid var(--acc);border-radius:99px;padding:2px 9px;opacity:0" data-kw>意図: 導入可否の確認</span>
+          </div>
           <div class="sugg" data-s><div class="st">集計作業の自動化事例を紹介する</div><div class="sw">話題「月末の集計」への応答として</div></div>
           <div class="sugg" data-s><div class="st">導入までの期間とサポート体制を伝える</div><div class="sw">「できますか？」の気配を検知</div></div>
           <div class="sugg" data-s><div class="st">予算感を確認する質問を提案</div><div class="sw">商談の次段階へ進むタイミング</div></div>
+          <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--line)" id="engagement">
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-bottom:7px"><span>商談の温度感 — 音声の調子から推定</span><span id="engnum" style="color:var(--ok);font-weight:700;font-variant-numeric:tabular-nums">0</span></div>
+            <div style="height:7px;background:var(--panel3);border-radius:4px;overflow:hidden"><i id="engbar" style="display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--ok));transition:width 1.2s cubic-bezier(.2,0,0,1)"></i></div>
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--mut);margin-top:9px"><span>沈黙の検知: なし</span><span>発話ペース: 安定</span></div>
+          </div>
         </div>
       </div>
       <div class="anno" style="left:44px;top:32px" id="anno-gemini">Gemini Live API — ストリームで即時処理</div>
-      <div class="anno plain" style="right:44px;bottom:36px" id="anno-proto">試作 — 本番運用はしていません</div>
+      <div class="anno plain" style="left:80px;bottom:110px" id="anno-proto">試作 — 本番運用はしていません</div>
     </div>
   </div>
 </div>
@@ -75,11 +87,17 @@ show(utts[0], 1200);
 show(utts[1], 4200);
 show(utts[2], 7400);
 show(utts[3], 10600);
+show(utts[4], 12800);
+show(utts[5], 15200);
+const kws = $all('[data-kw]');
+kws.forEach((k,i)=> show(k, 7600 + i*1800));
 // suggestions pop after relevant speech
 show($all('[data-s]')[0], 8300);
 show($all('[data-s]')[1], 11600);
 show($all('[data-s]')[2], 13900);
 anno('#anno-gemini', 1800, 3000);
+at(9000, ()=>{ $('#engbar').style.width='58%'; countTo($('#engnum'), 58, 0, 1100); });
+at(13600, ()=>{ $('#engbar').style.width='81%'; countTo($('#engnum'), 81, 0, 1100); });
 anno('#anno-proto', 12000, 3400);
 run();
 </script>

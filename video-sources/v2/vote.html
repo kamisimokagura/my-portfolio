@@ -31,10 +31,10 @@
   .vside { flex:1; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:16px 18px; display:flex; flex-direction:column; gap:10px; }
   .vquestion { color:var(--ink); font-size:18px; font-weight:700; }
   .vmeta { color:var(--mut); font-size:12.5px; margin-top:3px; margin-bottom:16px; }
-  .opt { margin-bottom:15px; opacity:0; transform:translateY(8px); }
-  .opt .ol { display:flex; justify-content:space-between; font-size:14px; color:var(--ink); margin-bottom:6px; }
+  .opt { margin-bottom:24px; opacity:0; transform:translateY(8px); }
+  .opt .ol { display:flex; justify-content:space-between; font-size:15.5px; color:var(--ink); margin-bottom:9px; }
   .opt .ol .n { color:var(--mut); font-variant-numeric:tabular-nums; font-size:13px; }
-  .bar { height:9px; background:var(--panel3); border-radius:5px; overflow:hidden; }
+  .bar { height:12px; background:var(--panel3); border-radius:5px; overflow:hidden; }
   .bar i { display:block; height:100%; width:0%; border-radius:5px; background:var(--line2); transition:width .5s cubic-bezier(.2,0,0,1); }
   .opt.hot .bar i { background:var(--acc); }
   .opt.mine .bar i { background:var(--ok); }
@@ -65,6 +65,8 @@
 
     <!-- scene 2: search -->
     <div class="scene" data-scene="search">
+      <div class="appbar"><span class="alogo"><span class="amark">検</span>社内検索・意思決定</span><nav><span class="on">検索</span><span>投票</span><span>共有メモ</span><span>履歴</span></nav><span class="aspace"></span><span class="avas"><span class="av" style="background:#5E96F5">T</span><span class="av" style="background:#A78BFA">S</span><span class="av" style="background:#4CC38A">M</span></span><span class="aava">AL</span></div>
+      <div class="achips"><span class="achip on">すべて</span><span class="achip">共有メモ</span><span class="achip">意思決定</span><span class="achip">手順書</span><span class="achip">振り返り</span></div>
       <div class="searchrow">
         <div class="searchbox"><span class="icon">⌕</span><span id="typed"></span><span class="cursor" id="cur"></span></div>
         <div class="sbtn" id="sbtn">検索</div>
@@ -74,27 +76,34 @@
         <div class="res"><div><div class="t"><b>レイアウト</b>案の比較と選定の記録</div><div class="d">更新 5日前 ・ 意思決定 ・ 投票済み</div></div><span class="tag">意思決定</span></div>
         <div class="res"><div><div class="t">前回の<b>レイアウト</b>刷新の振り返り</div><div class="d">更新 3ヶ月前 ・ 振り返り</div></div><span class="tag">振り返り</span></div>
         <div class="res"><div><div class="t"><b>レイアウト変更</b>に伴う作業手順の更新</div><div class="d">更新 1週間前 ・ 手順書</div></div><span class="tag">手順書</span></div>
+        <div class="res"><div><div class="t">座席<b>レイアウト</b>と什器の台帳</div><div class="d">更新 2週間前 ・ 台帳 ・ 3件の関連メモ</div></div><span class="tag">台帳</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px"><span style="color:var(--mut);font-size:12px">5件 ・ 0.18秒 — 社内の記録を横断して検索</span><span style="color:var(--mut);font-size:11.5px;font-family:var(--mono)">権限のある文書のみ表示</span></div>
       </div>
       <div class="anno" style="right:56px;top:88px" id="anno-next">Next.js + TypeScript でフルスタック</div>
     </div>
 
     <!-- scene 3: live voting -->
     <div class="scene" data-scene="vote">
+      <div class="appbar"><span class="alogo"><span class="amark">検</span>社内検索・意思決定</span><nav><span>検索</span><span class="on">投票</span><span>共有メモ</span><span>履歴</span></nav><span class="aspace"></span><span class="aava">AL</span></div>
       <div class="vwrap">
         <div class="vmain">
           <div class="vquestion">次のレイアウト案、どれがいい？</div>
-          <div class="vmeta">全員の選択がその場で集計されます ・ 残り 2日</div>
+          <div class="vmeta" style="display:flex;align-items:center;gap:14px">全員の選択がその場で集計されます ・ 残り 2日<span class="avas"><span class="av" style="background:#5E96F5">T</span><span class="av" style="background:#A78BFA">S</span><span class="av" style="background:#4CC38A">M</span><span class="av" style="background:#E5A13D">H</span><span class="av" style="background:#F16A5C">K</span><span class="more" id="pcount">11人が参加</span></span></div>
           <div class="opt hot" id="opt1"><div class="ol"><span>A案：一覧重視</span><span class="n"><b class="num">0</b>票</span></div><div class="bar"><i></i></div></div>
           <div class="opt mine" id="opt2"><div class="ol"><span>B案：カード重視<span class="who">✓ あなたの選択</span></span><span class="n"><b class="num">0</b>票</span></div><div class="bar"><i></i></div></div>
           <div class="opt" id="opt3"><div class="ol"><span>C案：地図重視</span><span class="n"><b class="num">0</b>票</span></div><div class="bar"><i></i></div></div>
+          <div style="margin-top:auto;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px">
+            <div class="cmt" id="cmt1" style="opacity:0;transform:translateY(6px);display:flex;gap:9px;align-items:center;font-size:12.5px;color:var(--body)"><span class="av" style="width:20px;height:20px;border-radius:50%;background:#A78BFA;display:inline-flex;align-items:center;justify-content:center;font-size:9px;color:#fff;font-weight:700;flex-shrink:0">S</span><span><b style="color:var(--ink)">SK</b>：現場の導線はB案がいちばん自然だと思います</span></div>
+            <div class="cmt" id="cmt2" style="opacity:0;transform:translateY(6px);display:flex;gap:9px;align-items:center;font-size:12.5px;color:var(--body)"><span class="av" style="width:20px;height:20px;border-radius:50%;background:#4CC38A;display:inline-flex;align-items:center;justify-content:center;font-size:9px;color:#fff;font-weight:700;flex-shrink:0">M</span><span><b style="color:var(--ink)">MY</b>：カード式だと写真が大きく見えて分かりやすい</span></div>
+          </div>
         </div>
         <div class="vside">
           <div class="feedt">LIVE — 投票の様子</div>
           <div class="feed" id="feed"></div>
         </div>
       </div>
-      <div class="anno" style="left:48px;bottom:64px" id="anno-redis">Redis — 原子操作で集計</div>
-      <div class="anno ok" style="left:300px;bottom:64px" id="anno-safe">同時アクセスでも二重投票・消失なし</div>
+      <div class="anno" style="left:70px;bottom:200px" id="anno-redis">Redis — 原子操作で集計</div>
+      <div class="anno ok" style="left:330px;bottom:200px" id="anno-safe">同時アクセスでも二重投票・消失なし</div>
     </div>
 
   </div>
@@ -151,6 +160,8 @@ votes.forEach(([t, opt, name, col])=>{
     while(feed.children.length > 5) feed.lastChild.remove();
   });
 });
+show('#cmt1', 11800);
+show('#cmt2', 14800);
 anno('#anno-redis', 10600, 3000);
 anno('#anno-safe', 13600, 3000);
 show('#toast', 11200); hide('#toast', 13600);
