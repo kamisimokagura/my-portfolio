@@ -67,6 +67,8 @@ export const projects: Project[] = [
     ],
     links: [],
     privateNote: '業務のため、画面とソースは非公開です。',
+    video: 'videos/vote.mp4',
+    image: 'videos/vote.jpg',
   },
   {
     id: 'w-visualization',
@@ -88,6 +90,8 @@ export const projects: Project[] = [
     ],
     links: [],
     privateNote: '業務のため、画面とソースは非公開です。',
+    video: 'videos/vis.mp4',
+    image: 'videos/vis.jpg',
   },
   {
     id: 'w-ai-news',
@@ -110,6 +114,8 @@ export const projects: Project[] = [
     ],
     links: [],
     privateNote: '社内向けのため非公開です。',
+    video: 'videos/ainews.mp4',
+    image: 'videos/ainews.jpg',
   },
   {
     id: 'w-meeting',
@@ -200,6 +206,8 @@ export const projects: Project[] = [
     ],
     links: [],
     privateNote: '個人の作業環境のため非公開です。',
+    video: 'videos/harness.mp4',
+    image: 'videos/harness.jpg',
   },
   {
     id: 'p-yggdrasil',
@@ -221,7 +229,8 @@ export const projects: Project[] = [
       { label: 'Data / Infra', items: ['Vercel Blob', 'Vercel'] },
     ],
     links: [{ label: 'サイトを開く', href: 'https://yggdrasil-genesis.vercel.app' }],
-    image: 'images/L.jpg',
+    video: 'videos/yggdrasil.mp4',
+    image: 'videos/yggdrasil.jpg',
   },
   {
     id: 'p-mediedi',
@@ -331,7 +340,8 @@ export const projects: Project[] = [
       { label: 'Test', items: ['Vitest'] },
     ],
     links: [{ label: 'GitHub', href: 'https://github.com/kamisimokagura/kagura-search' }],
-    image: 'images/M.png',
+    video: 'videos/kagura.mp4',
+    image: 'videos/kagura.jpg',
   },
   {
     id: 'o-lucifer',
