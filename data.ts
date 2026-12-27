@@ -69,7 +69,7 @@ export const projects: Project[] = [
     privateNote: '業務のため、画面とソースは非公開です。',
   },
   {
-    id: 'w-wbs-live',
+    id: 'w-visualization',
     title: '社内業務可視化Webアプリ',
     kind: 'work',
     scope: 'fullstack',
