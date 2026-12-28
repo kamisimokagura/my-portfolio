@@ -185,6 +185,11 @@ const LoopDiagram = () => {
           ) {
             return prev;
           }
+          // geometry genuinely changed — an interrupted journey settles into stillness
+          if (journeyStartedRef.current) {
+            setDot(null);
+            setArcLit(false);
+          }
           return boxes;
         });
       }
@@ -326,8 +331,8 @@ const LoopDiagram = () => {
                   <>
                     <motion.path
                       d={d} fill="none" stroke={T.edge} strokeWidth="1.5" strokeDasharray="3 5"
-                      initial={reduce ? false : { pathLength: 0 }}
-                      animate={{ pathLength: inView || reduce ? 1 : 0 }}
+                      initial={reduce ? false : { opacity: 0 }}
+                      animate={{ opacity: inView || reduce ? 1 : 0 }}
                       transition={{ duration: 0.6, delay: 0.5, ease: EASE }}
                     />
                     <motion.path
@@ -454,7 +459,7 @@ const Hero = () => {
     <section id="intro" className="w-full" style={{ background: T.bg, paddingTop: 'calc(var(--nav-height) + 32px)' }}>
       <div className="catalogue-frame">
         {/* upper measure — the composed lines left, the introduction right */}
-        <div className="grid lg:grid-cols-12 gap-x-6 gap-y-10 items-end">
+        <div className="grid lg:grid-cols-12 gap-x-5 lg:gap-x-6 gap-y-10 items-end">
           <div className="lg:col-span-8">
             {/* the byline reads first in the shared reading order; on PC it joins
                 the right-hand group instead and the left begins with the lines */}
@@ -508,7 +513,7 @@ const Hero = () => {
         </div>
 
         {/* lower measure — the judgment beside the figure */}
-        <div className="grid lg:grid-cols-12 gap-x-6 gap-y-8 mt-8 md:mt-10 lg:mt-12">
+        <div className="grid lg:grid-cols-12 gap-x-5 lg:gap-x-6 gap-y-8 mt-8 md:mt-10 lg:mt-12">
           <motion.div
             className="lg:col-span-4"
             initial={reduce ? false : { opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-40px' }} transition={{ duration: 0.6, ease: EASE }}
@@ -640,10 +645,17 @@ const PlateMedia: React.FC<{ project: Project; mode: 'auto' | 'manual'; eager?: 
   }, [playing, project.video]);
 
   useEffect(() => {
-    const onVis = () => { if (document.hidden) videoRef.current?.pause(); };
+    const onVis = () => {
+      if (!document.hidden) return;
+      // hiding the page ends every playback intent — nothing resumes on return
+      if (isManualPlaying) registry.releasePlay(id);
+      setAutoState((s) => (s === 'playing' ? 'done' : s));
+      videoRef.current?.pause();
+    };
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isManualPlaying]);
 
   // a manual playback pauses when it leaves the screen (spec §8.3.5)
   useEffect(() => {
@@ -954,33 +966,36 @@ const ModalMedia: React.FC<{ project: Project }> = ({ project }) => {
   };
 
   return (
-    <figure className="w-full relative" style={{ background: T.media }}>
-      <video
-        ref={videoRef}
-        src={project.video}
-        poster={project.image}
-        muted
-        loop
-        playsInline
-        preload="metadata"
-        className="w-full aspect-video object-contain"
-        aria-label={`${project.title}の概念映像`}
-        onPause={() => setPlaying(false)}
-        onPlay={() => setPlaying(true)}
-      />
-      {!playing && project.image && (
-        <img src={project.image} alt="" aria-hidden="true" className="absolute inset-0 w-full aspect-video object-contain pointer-events-none" />
-      )}
-      <button
-        type="button"
-        onClick={toggle}
-        aria-label={playing ? `${project.title}の映像を停止` : `${project.title}の概念映像を再生`}
-        className="absolute bottom-3 right-3 z-10 inline-flex items-center justify-center gap-1.5 px-2.5 rounded text-xs font-medium border"
-        style={{ minHeight: 44, minWidth: 44, background: 'rgba(11,13,17,0.88)', borderColor: T.line, color: T.body, backdropFilter: 'blur(4px)' }}
-      >
-        {playing ? <Pause size={14} /> : <Play size={14} />}
-        {playing ? '停止' : '再生'}
-      </button>
+    <figure className="w-full" style={{ background: T.media }}>
+      {/* the control anchors to the picture alone — the caption lives outside in normal flow */}
+      <div className="relative">
+        <video
+          ref={videoRef}
+          src={project.video}
+          poster={project.image}
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          className="w-full aspect-video object-contain"
+          aria-label={`${project.title}の概念映像`}
+          onPause={() => setPlaying(false)}
+          onPlay={() => setPlaying(true)}
+        />
+        {!playing && project.image && (
+          <img src={project.image} alt="" aria-hidden="true" className="absolute inset-0 w-full aspect-video object-contain pointer-events-none" />
+        )}
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={playing ? `${project.title}の映像を停止` : `${project.title}の概念映像を再生`}
+          className="absolute bottom-3 right-3 z-10 inline-flex items-center justify-center gap-1.5 px-2.5 rounded text-xs font-medium border"
+          style={{ minHeight: 44, minWidth: 44, background: 'rgba(11,13,17,0.88)', borderColor: T.line, color: T.body, backdropFilter: 'blur(4px)' }}
+        >
+          {playing ? <Pause size={14} /> : <Play size={14} />}
+          {playing ? '停止' : '再生'}
+        </button>
+      </div>
       <figcaption className="type-caption px-6 md:px-10 pt-2.5 pb-1" style={{ color: T.note }}>
         概念映像。実際の画面・データではありません。
       </figcaption>
@@ -996,7 +1011,11 @@ const ProjectModal: React.FC<{ project: Project | null; onClose: () => void }> =
   // declared before the focus trap so its cleanup lifts inert ahead of the focus restore
   useEffect(() => {
     if (!project) return;
-    const targets = Array.from(document.querySelectorAll<HTMLElement>('nav, main, footer'));
+    // the dialog is portalled beside #root — inert only the page root so the
+    // dialog's own links and controls never fall inside the frozen region
+    const root = document.getElementById('root');
+    if (!root) return;
+    const targets = Array.from(root.querySelectorAll<HTMLElement>('nav, main, footer'));
     targets.forEach((t) => t.setAttribute('inert', ''));
     return () => targets.forEach((t) => t.removeAttribute('inert'));
   }, [project]);
@@ -1269,7 +1288,7 @@ const Work = () => {
 
   return (
     <VideoControlContext.Provider value={registry}>
-      <section id="work" className="w-full scroll-mt-20" style={{ background: T.bg, paddingTop: 'var(--catalogue-section)' }}>
+      <section id="work" className="w-full scroll-mt-20 pt-8 md:pt-12 lg:pt-16" style={{ background: T.bg }}>
         <div className="catalogue-frame">
           <div className="text-measure">
             <Reveal className="mb-6">
@@ -1300,16 +1319,22 @@ const Work = () => {
                   <ChevronDown className="w-4 h-4" style={{ transform: filterOpen ? 'rotate(180deg)' : 'none', transition: 'transform 180ms' }} />
                 </button>
                 <span className="hidden lg:block" />
-                {!(reduceMotion && playingId === null) && (
+                {/* two separate facts: the autoplay ban and the playing manual video.
+                    while anything plays by hand this control always stops it first;
+                    the ban never lifts itself, and reduced motion never shows the grant */}
+                {(reduceMotion ? playingId !== null : true) && (
                   <button
                     type="button"
-                    onClick={() => (allPaused ? registry.resumeAll() : registry.pauseAll())}
+                    onClick={() => {
+                      if (playingId !== null || !allPaused) registry.pauseAll();
+                      else registry.resumeAll();
+                    }}
                     className="inline-flex items-center gap-2 text-sm font-medium detail-link"
                     style={{ color: T.body, minHeight: 44 }}
                     aria-pressed={allPaused}
                   >
-                    {allPaused ? <Play size={14} /> : <Pause size={14} />}
-                    {allPaused ? '自動再生を許可' : '動画をすべて停止'}
+                    {playingId !== null || !allPaused ? <Pause size={14} /> : <Play size={14} />}
+                    {playingId !== null || !allPaused ? '動画をすべて停止' : '自動再生を許可'}
                   </button>
                 )}
               </div>
@@ -1339,15 +1364,9 @@ const Work = () => {
 
           {ordered.length === 0 ? (
             <div className="text-measure py-16 space-y-4">
-              <p className="type-body" style={{ color: T.muted }}>この条件の作品はありません。</p>
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="inline-flex items-center px-5 rounded-[5px] border text-sm font-medium"
-                style={{ minHeight: 44, borderColor: T.edge, color: T.ink, background: 'transparent' }}
-              >
-                条件を解除
-              </button>
+              <p className="type-body" style={{ color: T.muted }}>
+                この条件の作品はありません。上の「条件を解除」で全件に戻れます。
+              </p>
             </div>
           ) : editorial && featured ? (
             <>
@@ -1411,7 +1430,11 @@ const Work = () => {
                   // hand the reader the first newly revealed entry — this control may disappear
                   requestAnimationFrame(() => {
                     const buttons = document.querySelectorAll('#work article button.detail-open');
-                    (buttons[before] as HTMLElement | undefined)?.focus();
+                    const target = buttons[before] as HTMLElement | undefined;
+                    if (target) {
+                      target.focus({ preventScroll: true });
+                      target.scrollIntoView({ block: 'nearest' });
+                    }
                   });
                 }}
                 className="mt-12 inline-flex items-center gap-2 px-6 rounded-[5px] border text-sm font-medium"

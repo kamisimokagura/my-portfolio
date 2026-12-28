@@ -145,7 +145,7 @@
       --------------------------------------------------------------- */
       .h1-frame { container-type: inline-size; }
       .h1-compose {
-        font-size: clamp(2rem, 11.4cqi, 6rem);
+        font-size: clamp(2rem, 11.4cqi, 4.7rem);
         font-weight: 500;
         line-height: 1.13;
         letter-spacing: 0;
@@ -166,6 +166,11 @@
       @keyframes h1-unclip { to { overflow: visible; } }
       /* Japanese line-end discipline: no orphaned single characters (review §7) */
       .type-body, .type-plate-title, dd, .type-judgment { text-wrap: pretty; }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto !important; }
+      }
+      /* focus targets never land clipped at the viewport edge */
+      #work article .detail-open { scroll-margin-bottom: 32px; scroll-margin-top: 96px; }
       .h1-compose .h1-end {
         font-size: 1.125em;
         font-weight: 700;
@@ -191,10 +196,10 @@
         .type-pair-title { font-size: 1.5rem; }
         .type-card-title { font-size: 1.25rem; }
       }
-      /* mid widths read wider — the cap meets the PC entry size so the headline
-         never shrinks at the 1100px threshold (review §5) */
-      @media (min-width: 768px) and (max-width: 1099px) {
-        .h1-compose { font-size: clamp(2rem, 11.4cqi, 4.7rem); }
+      /* one continuous curve: the cap binds from the width where the natural size
+         would exceed it — no step at 768 — and lifts again at the PC threshold (review2 §P2.4) */
+      @media (min-width: 1100px) {
+        .h1-compose { font-size: clamp(2rem, 11.4cqi, 6rem); }
       }
       .type-body {
         font-size: 1rem;
