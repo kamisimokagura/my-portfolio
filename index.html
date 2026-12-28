@@ -138,32 +138,27 @@
       .numeric { font-variant-numeric: tabular-nums; }
 
       /* ---------------------------------------------------------------
-         H1 — 「役をそろえる」(spec §5.1)
-         the two 役 and the 分 of 分ける share one vertical axis.
-         indents are padding on the outer spans, in units of the base
-         size S, so the alignment holds at every width.
+         H1 — left-aligned, one weight, width-stepped (shigure review3)
+         wide: two lines 「作る役と、/ 確かめる役を、分ける。」
+         narrow: three lines. no indents, no staggered reveal — the
+         copy is shown whole from the start.
       --------------------------------------------------------------- */
-      .h1-frame { container-type: inline-size; }
-      .h1-compose {
-        font-size: clamp(2rem, 11.4cqi, 4.7rem);
+      .h1-flat {
         font-weight: 500;
-        line-height: 1.13;
+        line-height: 1.25;
         letter-spacing: 0;
-        font-kerning: none;
-        font-feature-settings: "palt" 0;
         margin: 0;
+        font-size: 2.125rem; /* 34px — under 336px */
       }
-      .h1-compose .h1-line { display: block; }
-      @supports (container-type: inline-size) {
-        @container (min-width: 17.5rem) {
-          .h1-compose .h1-line-1 { padding-left: 2em; }
-          .h1-compose .h1-line-3 { padding-left: 4em; }
-        }
+      .h1-flat .line { display: block; }
+      @media (min-width: 336px) { .h1-flat { font-size: 2.5rem; } }
+      @media (min-width: 400px) { .h1-flat { font-size: 3rem; } }
+      /* two lines once the 11-glyph second line fits the measure */
+      @media (min-width: 600px) {
+        .h1-flat .line-2, .h1-flat .line-3 { display: inline; }
       }
-      .h1-compose .h1-line-3 { margin-top: 0.06em; }
-      /* the entrance mask opens once the lines have arrived —
-         widened letter-spacing or 200% text can never clip the words */
-      @keyframes h1-unclip { to { overflow: visible; } }
+      @media (min-width: 720px) { .h1-flat { font-size: 3.5rem; } }
+      @media (min-width: 1280px) { .h1-flat { font-size: 4rem; } }
       /* Japanese line-end discipline: no orphaned single characters (review §7) */
       .type-body, .type-plate-title, dd, .type-judgment { text-wrap: pretty; }
       @media (prefers-reduced-motion: reduce) {
@@ -171,11 +166,6 @@
       }
       /* focus targets never land clipped at the viewport edge */
       #work article .detail-open { scroll-margin-bottom: 32px; scroll-margin-top: 96px; }
-      .h1-compose .h1-end {
-        font-size: 1.125em;
-        font-weight: 700;
-        line-height: 1.12;
-      }
       /* type scale (spec §5.2) — stepped per width band: SP / mid / PC */
       .type-section { font-size: 1.875rem; font-weight: 500; line-height: 1.32; letter-spacing: 0.01em; }
       .type-judgment { font-size: 1.125rem; font-weight: 500; line-height: 1.55; }
@@ -191,15 +181,10 @@
       }
       @media (min-width: 1100px) {
         .type-section { font-size: 2.75rem; }
-        .type-judgment { font-size: 1.5rem; }
+        .type-judgment { font-size: 1.375rem; }
         .type-plate-title { font-size: 2rem; }
         .type-pair-title { font-size: 1.5rem; }
         .type-card-title { font-size: 1.25rem; }
-      }
-      /* one continuous curve: the cap binds from the width where the natural size
-         would exceed it — no step at 768 — and lifts again at the PC threshold (review2 §P2.4) */
-      @media (min-width: 1100px) {
-        .h1-compose { font-size: clamp(2rem, 11.4cqi, 6rem); }
       }
       .type-body {
         font-size: 1rem;

@@ -403,7 +403,7 @@ const LoopDiagram = () => {
                     <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true" className="shrink-0">
                       <path d="M 12 10 C 12 3, 6 2, 3 2 M 6 0 L 2.5 2 6 4.5" fill="none" stroke={T.accent} strokeWidth="1.5" />
                     </svg>
-                    問題があれば実装へ一度戻る
+                    問題があれば実装へ戻り、再検証する
                   </motion.p>
                 )}
               </motion.div>
@@ -413,7 +413,7 @@ const LoopDiagram = () => {
 
         {/* feedback path captions — always readable, never waited for */}
         <div className="mt-6 space-y-2">
-          <p className="type-caption flex items-center gap-2" style={{ color: T.body }}>
+          <p className="type-caption hidden md:flex items-center gap-2" style={{ color: T.body }}>
             <svg width="28" height="10" viewBox="0 0 28 10" aria-hidden="true" className="shrink-0">
               <path d="M 28 5 H 6 M 10 1 L 6 5 l 4 4" fill="none" stroke={T.edge} strokeWidth="1.5" />
             </svg>
@@ -435,47 +435,23 @@ const LoopDiagram = () => {
 // upper measure: the aligned lines and the short introduction
 // lower measure: the judgment sentence beside the process figure
 
-const HeroLine: React.FC<{ className: string; delay: number; children: React.ReactNode }> = ({ className, delay, children }) => {
-  const reduce = useReducedMotion();
-  return (
-    <span className={`h1-line ${className}`}>
-      <span className="block overflow-hidden [animation:h1-unclip_0s_1.2s_forwards]">
-        <motion.span
-          className="block"
-          initial={reduce ? false : { y: '0.22em', opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.36, delay, ease: EASE }}
-        >
-          {children}
-        </motion.span>
-      </span>
-    </span>
-  );
-};
-
 const Hero = () => {
   const reduce = useReducedMotion();
   return (
     <section id="intro" className="w-full" style={{ background: T.bg, paddingTop: 'calc(var(--nav-height) + 32px)' }}>
-      <div className="catalogue-frame">
+      <div className="catalogue-frame"><div className="text-measure">
         {/* upper measure — the composed lines left, the introduction right */}
-        <div className="grid lg:grid-cols-12 gap-x-5 lg:gap-x-6 gap-y-10 items-end">
+        <div className="grid lg:grid-cols-12 gap-x-5 lg:gap-x-6 gap-y-10 items-center">
           <div className="lg:col-span-8">
             {/* the byline reads first in the shared reading order; on PC it joins
                 the right-hand group instead and the left begins with the lines */}
-            <motion.p
-              className="type-caption font-medium mb-6 lg:hidden" style={{ color: T.note }}
-              initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}
-            >
+            <p className="type-caption font-medium mb-4 lg:hidden" style={{ color: T.note }}>
               AL　AI駆動開発のエンジニア
-            </motion.p>
-            <div className="h1-frame">
-              <h1 className="h1-compose">
-                <HeroLine className="h1-line-1" delay={0}>作る役と、</HeroLine>
-                <HeroLine className="h1-line-2" delay={0.08}>確かめる役を、</HeroLine>
-                <HeroLine className="h1-line-3" delay={0.2}><span className="h1-end">分ける。</span></HeroLine>
-              </h1>
-            </div>
+            </p>
+            {/* the whole copy is visible from the start — no staggered reveal (review3) */}
+            <h1 className="h1-flat">
+              <span className="line line-1">作る役と、</span><span className="line line-2">確かめる役を、</span><span className="line line-3">分ける。</span>
+            </h1>
           </div>
           <div className="lg:col-span-4 lg:pb-2">
             <motion.div
@@ -483,7 +459,7 @@ const Hero = () => {
               initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.4, ease: EASE }}
             >
               {/* visual companion of the mobile byline — never read twice */}
-              <p aria-hidden="true" className="hidden lg:block type-caption font-medium mb-5" style={{ color: T.note }}>
+              <p aria-hidden="true" className="hidden lg:block text-base font-medium mb-3" style={{ color: T.note }}>
                 AL　AI駆動開発のエンジニア
               </p>
               <p className="type-body md:col-span-5" style={{ color: T.body, maxWidth: '24em' }}>
@@ -538,7 +514,7 @@ const Hero = () => {
         >
           生成AIの利用は約3年。2024年から業務に取り入れ、10以上のAIサービスを使い分けています。自作のフック（AIの動作を確認する仕組み）は75以上。
         </motion.p>
-      </div>
+      </div></div>
     </section>
   );
 };
@@ -834,7 +810,7 @@ const SmallPlate: React.FC<{ project: Project; onOpen: (p: Project) => void }> =
   const rest = techs.length - shown.length;
 
   return (
-    <article className="h-full">
+    <article className="h-full flex flex-col">
       {/* SP: thumbnail left, biblio+title right; sm and up: stacked */}
       <div className="flex gap-4 md:block">
         <figure className="shrink-0 w-[clamp(88px,27.5vw,112px)] md:w-full">
@@ -844,14 +820,11 @@ const SmallPlate: React.FC<{ project: Project; onOpen: (p: Project) => void }> =
         <div className="min-w-0">
           <Biblio project={project} className="md:mt-3" />
           <h3 className="type-card-title mt-1.5">{project.title}</h3>
-          {project.video && (
-            <p className="type-caption mt-1 md:hidden" style={{ color: T.note }}>概念映像</p>
-          )}
         </div>
       </div>
       {project.video && (
         <p className="type-caption mt-2 md:hidden" style={{ color: T.note }}>
-          実際の画面・データではありません。
+          概念映像。実際の画面・データではありません。
         </p>
       )}
       <p className="text-[15px] leading-[1.7] mt-3" style={{ color: T.body }}>{project.summary}</p>
@@ -865,7 +838,7 @@ const SmallPlate: React.FC<{ project: Project; onOpen: (p: Project) => void }> =
           {rest > 0 && <span style={{ color: T.muted }}>　ほか{rest}件</span>}
         </p>
       )}
-      <div className="mt-1">
+      <div className="mt-auto pt-1">
         <DetailLink onClick={() => onOpen(project)} />
       </div>
     </article>
@@ -1288,7 +1261,7 @@ const Work = () => {
 
   return (
     <VideoControlContext.Provider value={registry}>
-      <section id="work" className="w-full scroll-mt-20 pt-8 md:pt-12 lg:pt-16" style={{ background: T.bg }}>
+      <section id="work" className="w-full scroll-mt-20 pt-8 md:pt-12 lg:pt-16 pb-8 md:pb-10 lg:pb-12" style={{ background: T.bg }}>
         <div className="catalogue-frame">
           <div className="text-measure">
             <Reveal className="mb-6">
@@ -1297,6 +1270,22 @@ const Work = () => {
                 <span className="text-base numeric" style={{ color: T.note }}>
                   {projects.length}件　うち映像{videoCount}件
                 </span>
+                {/* PC: the stop control shares the heading row — no dedicated line (review3) */}
+                {(reduceMotion ? playingId !== null : true) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (playingId !== null || !allPaused) registry.pauseAll();
+                      else registry.resumeAll();
+                    }}
+                    className="hidden lg:inline-flex ml-auto items-center gap-2 text-sm font-medium detail-link self-center"
+                    style={{ color: T.body, minHeight: 44 }}
+                    aria-pressed={allPaused}
+                  >
+                    {playingId !== null || !allPaused ? <Pause size={14} /> : <Play size={14} />}
+                    {playingId !== null || !allPaused ? '動画をすべて停止' : '自動再生を許可'}
+                  </button>
+                )}
               </div>
               <p className="type-caption mt-2 max-w-2xl" style={{ color: T.note }}>
                 業務は匿名で掲載。映像はすべてイメージです。
@@ -1329,7 +1318,7 @@ const Work = () => {
                       if (playingId !== null || !allPaused) registry.pauseAll();
                       else registry.resumeAll();
                     }}
-                    className="inline-flex items-center gap-2 text-sm font-medium detail-link"
+                    className="lg:hidden inline-flex items-center gap-2 text-sm font-medium detail-link"
                     style={{ color: T.body, minHeight: 44 }}
                     aria-pressed={allPaused}
                   >
@@ -1457,7 +1446,7 @@ const Work = () => {
 // --- AI ---
 
 const AISection = () => (
-  <section id="ai" className="scroll-mt-20 relative" style={{ background: T.panel, paddingTop: 'var(--catalogue-section)', borderTop: `1px solid ${T.lineSoft}` }}>
+  <section id="ai" className="scroll-mt-20 relative pt-8 md:pt-10 lg:pt-14 pb-8 md:pb-10 lg:pb-12" style={{ background: T.panel, borderTop: `1px solid ${T.lineSoft}` }}>
     <div className="catalogue-frame"><div className="text-measure">
       <Reveal>
         <header className="mb-12 max-w-3xl">
@@ -1473,7 +1462,7 @@ const AISection = () => (
       <div className="grid lg:grid-cols-12 gap-12 lg:gap-10">
         <div className="lg:col-span-5">
           <Reveal>
-            <h3 className="text-base font-bold mb-7" style={{ color: T.ink }}>これまで</h3>
+            <h3 className="text-xl font-medium mb-7 jp-display" style={{ color: T.ink }}>これまで</h3>
             <ol className="relative border-l pl-6 space-y-6" style={{ borderColor: T.line }}>
               {aiTimeline.map((t, i) => {
                 const latest = i === aiTimeline.length - 1;
@@ -1511,7 +1500,7 @@ const AISection = () => (
 
         <div className="lg:col-span-7 space-y-12">
           <div>
-            <Reveal><h3 className="text-base font-bold mb-6" style={{ color: T.ink }}>AIとの働き方</h3></Reveal>
+            <Reveal><h3 className="text-xl font-medium mb-6 jp-display" style={{ color: T.ink }}>AIとの働き方</h3></Reveal>
             <div className="space-y-7">
               {aiPractices.map((p, i) => {
                 // the cross-checking practice is where AL's own judgment is visible —
@@ -1523,11 +1512,11 @@ const AISection = () => (
                       className={i > 0 ? 'pt-7 border-t' : ''}
                       style={{ borderColor: T.lineSoft, paddingBlock: isJudgment ? '24px' : undefined, marginBlock: isJudgment ? '-12px' : undefined }}
                     >
-                      <h4 className="text-[17px] font-bold mb-2 jp-display" style={{ color: T.ink }}>{p.title}</h4>
+                      <h4 className="text-xl font-medium mb-2 jp-display" style={{ color: T.ink }}>{p.title}</h4>
                       <p className="text-[15px] leading-[1.8] max-w-2xl" style={{ color: T.body }}>
                         {isJudgment ? (
                           <>
-                            <span className="block text-[18px] font-medium mb-1" style={{ color: T.ink }}>
+                            <span className="block text-base font-medium mb-1" style={{ color: T.ink }}>
                               AIが実際には実行していない作業を「完了」と報告したことがありました。
                             </span>
                             それ以来、報告を実行記録と照らし合わせる仕組みを毎日使っています。
@@ -1544,7 +1533,7 @@ const AISection = () => (
           </div>
 
           <div>
-            <Reveal><h3 className="text-base font-bold mb-4" style={{ color: T.ink }}>使い分けているAI</h3></Reveal>
+            <Reveal><h3 className="text-xl font-medium mb-4 jp-display" style={{ color: T.ink }}>使い分けているAI</h3></Reveal>
             <ul>
               {aiServices.map((s, i) => (
                 <motion.li
@@ -1604,7 +1593,7 @@ const SKILL_GROUPS: [string, string][] = [
 ];
 
 const About = () => (
-  <section id="about" className="scroll-mt-20" style={{ background: T.bg, paddingTop: 'var(--catalogue-section)' }}>
+  <section id="about" className="scroll-mt-20 pt-8 md:pt-10 lg:pt-14 pb-8 md:pb-10 lg:pb-12" style={{ background: T.bg }}>
     <div className="catalogue-frame"><div className="text-measure grid grid-cols-1 lg:grid-cols-12 gap-12">
       <div className="lg:col-span-5">
         <Reveal><h2 className="type-section mb-9">私について</h2></Reveal>
@@ -1618,7 +1607,7 @@ const About = () => (
               ['言語', '日本語・英語（英検準1級）'],
               ['趣味', 'FPS、スポーツ観戦、映画、アウトドア'],
             ].map(([k, v]) => (
-              <div key={k} className="grid grid-cols-[5.5rem_1fr] gap-4 items-baseline">
+              <div key={k} className="grid grid-cols-[5rem_1fr] gap-2 items-baseline">
                 <dt className="type-caption font-medium" style={{ color: T.note }}>{k}</dt>
                 <dd className="text-[15px]" style={{ color: T.ink }}>{v}</dd>
               </div>
@@ -1630,7 +1619,7 @@ const About = () => (
           <h3 className="text-base font-bold mt-10 mb-4" style={{ color: T.ink }}>スキル</h3>
           <dl className="space-y-3">
             {SKILL_GROUPS.map(([k, v]) => (
-              <div key={k} className="grid grid-cols-[5.5rem_1fr] gap-4 items-baseline">
+              <div key={k} className="grid grid-cols-[5rem_1fr] gap-2 items-baseline">
                 <dt className="type-caption font-medium" style={{ color: T.note }}>{k}</dt>
                 <dd className="text-[15px]" style={{ color: T.ink }}>{v}</dd>
               </div>
@@ -1652,7 +1641,7 @@ const About = () => (
           <Reveal delay={0.2}>
             <div className="space-y-4">
               <h3 className="text-base font-bold pb-2 border-b" style={{ color: T.ink, borderColor: T.line }}>English</h3>
-              <p className="leading-[1.9] text-[15px]" style={{ color: T.note, maxWidth: '40em' }}>
+              <p className="type-body leading-[1.9] text-[15px]" style={{ color: T.note, maxWidth: '42em' }}>
                 I learned at an AI-and-engineering online school and started out in web production. Today I work as a contract AI engineer at a company that runs web services, building internal web apps and automation systems and helping the organization adopt generative AI. I care most about checking that what the AI says it did is what it actually did.
               </p>
             </div>
@@ -1714,7 +1703,7 @@ const Contact = () => {
   };
 
   return (
-    <section id="contact" className="scroll-mt-20" style={{ background: T.panel, borderTop: `1px solid ${T.lineSoft}`, paddingTop: 'var(--catalogue-section)', paddingBottom: 'var(--catalogue-section)' }}>
+    <section id="contact" className="scroll-mt-20 pt-8 md:pt-10 lg:pt-14 pb-16 md:pb-20 lg:pb-24" style={{ background: T.panel, borderTop: `1px solid ${T.lineSoft}` }}>
       <div className="catalogue-frame"><div className="text-measure">
       <div className="mx-auto" style={{ maxWidth: 720 }}>
         <Reveal>
