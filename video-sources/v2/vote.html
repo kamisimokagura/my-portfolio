@@ -79,8 +79,8 @@
         <div class="res"><div><div class="t">座席<b>レイアウト</b>と什器の台帳</div><div class="d">更新 2週間前 ・ 台帳 ・ 3件の関連メモ</div></div><span class="tag">台帳</span></div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px"><span style="color:var(--mut);font-size:12px">5件 ・ 0.18秒 — 社内の記録を横断して検索</span><span style="color:var(--mut);font-size:11.5px;font-family:var(--mono)">権限のある文書のみ表示</span></div>
       </div>
-      <div class="anno" style="right:56px;top:88px" id="anno-next">Next.js + TypeScript でフルスタック</div>
-      <div class="anno" style="right:56px;top:52px" id="anno-oauth2">Google OAuth — 社内アカウントに限定</div>
+      <div class="anno" style="left:480px;bottom:96px" id="anno-next">Next.js + TypeScript でフルスタック</div>
+      <div class="anno" style="left:480px;bottom:96px" id="anno-oauth2">Google OAuth — 社内アカウントに限定</div>
     </div>
 
     <!-- scene 3: live voting -->
@@ -120,8 +120,8 @@ typeText($('#typed'), Q, 300, 95);
 at(300 + Q.length*95 + 250, ()=>{ $('#sbtn').style.transition='opacity .3s'; $('#sbtn').style.opacity=1; });
 at(300 + Q.length*95 + 500, ()=>{ $('#cur').style.display='none'; });
 $all('#results .res').forEach((r,i)=> show(r, 1800 + i*300));
-anno('#anno-oauth2', 2600, 2400);
-anno('#anno-next', 3400, 2400);
+anno('#anno-oauth2', 1400, 1800);
+anno('#anno-next', 3400, 1800);
 
 // ---- live voting ----
 scene('vote', 5400, 500);

@@ -103,17 +103,17 @@ const Nav = () => {
   return (
     <motion.nav
       className="fixed top-0 left-0 w-full z-50"
-      style={{ background: 'color-mix(in srgb, var(--color-bg) 88%, transparent)', borderBottom: `1px solid ${T.lineSoft}`, height: 'var(--nav-height)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}
+      style={{ background: 'color-mix(in srgb, var(--color-bg) 88%, transparent)', borderBottom: `1px solid ${T.lineSoft}`, minHeight: 'var(--nav-height)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}
       aria-label="サイト内ナビゲーション"
       initial={{ y: -64 }}
       animate={{ y: 0 }}
       transition={{ duration: 0.6, ease: EASE }}
     >
-      <div className="catalogue-frame h-full"><div className="text-measure h-full flex justify-between items-center">
+      <div className="catalogue-frame h-full"><div className="text-measure h-full min-h-[var(--nav-height)] flex justify-between items-center gap-x-4">
         <a href="#intro" onClick={scrollToId('intro')} className="text-2xl font-bold tracking-tight jp-display" style={{ color: T.ink }}>
           AL
         </a>
-        <ul className="flex items-center gap-1 md:gap-5">
+        <ul className="flex flex-wrap items-center justify-end gap-x-1 gap-y-0 md:gap-x-5">
           {SECTIONS.map((s) => {
             const isActive = active === s.id;
             return (
@@ -122,7 +122,7 @@ const Nav = () => {
                   href={`#${s.id}`}
                   onClick={scrollToId(s.id)}
                   aria-current={isActive ? 'location' : undefined}
-                  className="relative block px-1.5 md:px-2 py-2 text-[13px] md:text-sm font-medium transition-colors"
+                  className="relative block px-1.5 md:px-2 py-2 text-[13px] md:text-sm font-medium whitespace-nowrap transition-colors"
                   style={{ color: isActive ? T.ink : T.muted, transitionDuration: 'var(--duration-fast)' }}
                 >
                   <span className="hidden md:inline">{s.label}</span>
@@ -441,7 +441,7 @@ const Hero = () => {
     <section id="intro" className="w-full" style={{ background: T.bg, paddingTop: 'calc(var(--nav-height) + 32px)' }}>
       <div className="catalogue-frame"><div className="text-measure">
         {/* upper measure — the composed lines left, the introduction right */}
-        <div className="grid lg:grid-cols-12 gap-x-5 lg:gap-x-6 gap-y-10 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-5 lg:gap-x-6 gap-y-6 items-center">
           <div className="lg:col-span-8">
             {/* the byline reads first in the shared reading order; on PC it joins
                 the right-hand group instead and the left begins with the lines */}
@@ -462,7 +462,7 @@ const Hero = () => {
               <p aria-hidden="true" className="hidden lg:block text-base font-medium mb-3" style={{ color: T.note }}>
                 AL　AI駆動開発のエンジニア
               </p>
-              <p className="type-body md:col-span-5" style={{ color: T.body, maxWidth: '24em' }}>
+              <p className="type-body md:col-span-5" style={{ color: T.body, maxWidth: '21em' }}>
                 Webアプリや業務の自動化を、企画から運用まで担当します。複数のAIに役割を分けて、開発を進めています。
               </p>
               <div className="mt-6 md:mt-0 lg:mt-6 md:col-span-3 flex flex-wrap items-center gap-4 md:content-start">
@@ -489,7 +489,7 @@ const Hero = () => {
         </div>
 
         {/* lower measure — the judgment beside the figure */}
-        <div className="grid lg:grid-cols-12 gap-x-5 lg:gap-x-6 gap-y-8 mt-8 md:mt-10 lg:mt-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-5 lg:gap-x-6 gap-y-8 mt-8 md:mt-10 lg:mt-12">
           <motion.div
             className="lg:col-span-4"
             initial={reduce ? false : { opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-40px' }} transition={{ duration: 0.6, ease: EASE }}
@@ -498,7 +498,7 @@ const Hero = () => {
               最後に判断するのは、私です。
             </p>
             <p className="type-body mt-4" style={{ color: T.body, maxWidth: '24em' }}>
-              検証結果を読んで、必要なら実装に戻します。
+              AIの完了報告を実行記録と照らし合わせ、必要なら実装に戻します。
             </p>
           </motion.div>
           <div className="lg:col-span-8">
@@ -1459,7 +1459,7 @@ const AISection = () => (
         </header>
       </Reveal>
 
-      <div className="grid lg:grid-cols-12 gap-12 lg:gap-10">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10">
         <div className="lg:col-span-5">
           <Reveal>
             <h3 className="text-xl font-medium mb-7 jp-display" style={{ color: T.ink }}>これまで</h3>
@@ -1487,7 +1487,7 @@ const AISection = () => (
                       }}
                       initial={{ scale: 0 }} whileInView={{ scale: 1 }} viewport={{ once: true }} transition={{ delay: i * 0.1 + 0.1, ...SPRING }}
                     />
-                    <div className="md:grid md:grid-cols-[7em_1fr] md:gap-x-4 md:items-baseline">
+                    <div className="md:grid md:grid-cols-[auto_minmax(0,1fr)] md:gap-x-4 md:items-baseline">
                       <p className="text-sm font-medium numeric" style={{ color: latest ? T.accent : T.note }}>{t.when}</p>
                       <p className="mt-1 md:mt-0 text-base leading-[1.7]" style={{ color: T.body }}>{t.text}</p>
                     </div>
@@ -1602,7 +1602,7 @@ const About = () => (
             {[
               ['名前', 'AL'],
               ['年齢', '22'],
-              ['職業', 'AI駆動開発のエンジニア（業務委託）'],
+              ['職業', 'AI駆動開発のエンジニア\u2060（業務委託）'],
               ['拠点', 'Tokyo, Japan'],
               ['言語', '日本語・英語（英検準1級）'],
               ['趣味', 'FPS、スポーツ観戦、映画、アウトドア'],
@@ -1619,7 +1619,7 @@ const About = () => (
           <h3 className="text-base font-bold mt-10 mb-4" style={{ color: T.ink }}>スキル</h3>
           <dl className="space-y-3">
             {SKILL_GROUPS.map(([k, v]) => (
-              <div key={k} className="grid grid-cols-[5rem_1fr] gap-2 items-baseline">
+              <div key={k} className="grid grid-cols-[5.5rem_1fr] gap-2 items-baseline">
                 <dt className="type-caption font-medium" style={{ color: T.note }}>{k}</dt>
                 <dd className="text-[15px]" style={{ color: T.ink }}>{v}</dd>
               </div>

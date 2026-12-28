@@ -128,6 +128,7 @@
         background: var(--color-bg);
         line-break: strict;
         word-break: normal;
+        overflow-wrap: break-word;
       }
 
       h1, h2, h3, .jp-display {
@@ -136,6 +137,7 @@
       }
 
       .numeric { font-variant-numeric: tabular-nums; }
+      .grid > *, .flex > * { min-width: 0; }
 
       /* ---------------------------------------------------------------
          H1 — left-aligned, one weight, width-stepped (shigure review3)
