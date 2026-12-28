@@ -10,6 +10,9 @@ export type WorkflowStep = { label: string; note: string };
 
 export type Project = {
   id: string;
+  // Fixed catalogue number — assigned once, never reused, independent of
+  // display order, so a work can be re-referenced in an interview ("図版03").
+  plate: number;
   title: string;
   kind: Kind;
   scope: Scope;
@@ -26,6 +29,9 @@ export type Project = {
   video?: string;
   // How the system actually works, step by step.
   workflow?: WorkflowStep[];
+  // One concrete design question the work answers; shown only where the
+  // detail already contains the answer.
+  designQuestion?: string;
 };
 
 export const KIND_LABEL: Record<Kind, { en: string; jp: string }> = {
@@ -51,12 +57,14 @@ export const projects: Project[] = [
   // ---- 業務（Webサービス運営会社から業務委託。社名・製品名は伏せています） ----
   {
     id: 'w-vote',
+    plate: 1,
     title: '社内向け 情報検索・意思決定支援アプリ',
     kind: 'work',
     scope: 'fullstack',
     period: '2026.09',
-    summary: '社内で情報を探し、利用者の選択を集約する社内向けWebアプリ。',
+    summary: '社内の情報を検索し、候補への投票をまとめるWebアプリです。',
     role: '企画・設計・実装・テスト・公開・運用まで一人で担当',
+    designQuestion: '投票が重なったとき、票の重複や取りこぼしをどう防ぐか。',
     scopeNote: 'フルスタックで作りました。画面、ログイン、入力データの保存、本番公開まで全部を担当しています。',
     highlights: [
       'Googleアカウントでのログインを社内のアカウントだけに絞る仕組み（OAuth）',
@@ -82,6 +90,7 @@ export const projects: Project[] = [
   },
   {
     id: 'w-visualization',
+    plate: 4,
     title: '社内業務可視化Webアプリ',
     kind: 'work',
     scope: 'fullstack',
@@ -111,11 +120,12 @@ export const projects: Project[] = [
   },
   {
     id: 'w-ai-news',
+    plate: 2,
     title: '情報収集・検証・配信支援の自動化',
     kind: 'work',
     scope: 'media',
     period: '2026.11 —',
-    summary: '公開情報を集めて部署ごとに分類し、一次情報と照らし合わせて配信資料の下書きを作る仕組み。',
+    summary: '公開情報を集め、引用元と照合して配信資料の下書きを作ります。配信前に人が承認します。',
     role: '仕組みの設計・実装・運用',
     scopeNote: '情報収集から配信資料づくりまでの工程をつなぐツールです。配信は人が承認してから行います。',
     highlights: [
@@ -141,6 +151,7 @@ export const projects: Project[] = [
   },
   {
     id: 'w-meeting',
+    plate: 5,
     video: 'videos/meeting.mp4',
     image: 'videos/meeting.jpg',
     title: '商談を支援するリアルタイムAIツール（試作）',
@@ -165,6 +176,7 @@ export const projects: Project[] = [
   },
   {
     id: 'w-media',
+    plate: 6,
     video: 'videos/media.mp4',
     image: 'videos/media.jpg',
     title: '社内向け音声・動画コンテンツの制作支援',
@@ -195,6 +207,7 @@ export const projects: Project[] = [
   },
   {
     id: 'w-ai-adoption',
+    plate: 7,
     video: 'videos/adoption.mp4',
     image: 'videos/adoption.jpg',
     title: '社内の生成AI活用推進',
@@ -226,6 +239,7 @@ export const projects: Project[] = [
   // ---- 個人開発 ----
   {
     id: 'p-devin-harness',
+    plate: 8,
     title: 'devin-harness',
     kind: 'personal',
     scope: 'tooling',
@@ -256,6 +270,7 @@ export const projects: Project[] = [
   },
   {
     id: 'p-yggdrasil',
+    plate: 3,
     title: 'YGGDRASIL',
     kind: 'personal',
     scope: 'fullstack',
@@ -285,6 +300,7 @@ export const projects: Project[] = [
   },
   {
     id: 'p-mediedi',
+    plate: 9,
     title: 'MediEdi!',
     kind: 'personal',
     scope: 'fullstack',
@@ -313,6 +329,7 @@ export const projects: Project[] = [
   },
   {
     id: 'p-kintai',
+    plate: 10,
     video: 'videos/nippo.mp4',
     image: 'videos/nippo.jpg',
     title: '勤怠・日報の自動記録アプリ',
@@ -343,6 +360,7 @@ export const projects: Project[] = [
   },
   {
     id: 'p-agent-env',
+    plate: 11,
     video: 'videos/agents.mp4',
     image: 'videos/agents.jpg',
     title: '複数のAIが分担して開発する環境',
@@ -372,6 +390,7 @@ export const projects: Project[] = [
   },
   {
     id: 'p-browser-agent',
+    plate: 12,
     video: 'videos/browser.mp4',
     image: 'videos/browser.jpg',
     title: 'browser-agent',
@@ -399,6 +418,7 @@ export const projects: Project[] = [
   // ---- OSS ----
   {
     id: 'o-kagura',
+    plate: 13,
     title: 'Kagura Search',
     kind: 'oss',
     scope: 'tooling',
@@ -423,6 +443,7 @@ export const projects: Project[] = [
   },
   {
     id: 'o-lucifer',
+    plate: 14,
     title: 'lucifer-research',
     kind: 'oss',
     scope: 'tooling',
@@ -446,6 +467,7 @@ export const projects: Project[] = [
   // ---- Web制作 ----
   {
     id: 'web-jiwa',
+    plate: 15,
     title: 'jiwa nusantara',
     kind: 'web',
     scope: 'frontend',
@@ -460,6 +482,7 @@ export const projects: Project[] = [
   },
   {
     id: 'web-writing',
+    plate: 16,
     title: 'web-writing-final',
     kind: 'web',
     scope: 'frontend',
@@ -474,6 +497,7 @@ export const projects: Project[] = [
   },
   {
     id: 'web-culinary',
+    plate: 17,
     title: 'Culinary Journal',
     kind: 'web',
     scope: 'frontend',
@@ -488,6 +512,7 @@ export const projects: Project[] = [
   },
   {
     id: 'web-tourism',
+    plate: 18,
     title: 'Tourism LP',
     kind: 'web',
     scope: 'frontend',
@@ -502,6 +527,7 @@ export const projects: Project[] = [
   },
   {
     id: 'web-gaming',
+    plate: 19,
     title: 'Gaming Gadgets',
     kind: 'web',
     scope: 'frontend',
@@ -518,6 +544,7 @@ export const projects: Project[] = [
   // ---- 模写・練習 ----
   {
     id: 'pr-apple',
+    plate: 20,
     title: 'Apple Clone',
     kind: 'practice',
     scope: 'frontend',
@@ -532,6 +559,7 @@ export const projects: Project[] = [
   },
   {
     id: 'pr-tech-blog',
+    plate: 21,
     title: 'Tech Blog',
     kind: 'practice',
     scope: 'frontend',
@@ -546,6 +574,7 @@ export const projects: Project[] = [
   },
   {
     id: 'pr-furniture',
+    plate: 22,
     title: 'Modern Furniture',
     kind: 'practice',
     scope: 'frontend',
@@ -560,6 +589,7 @@ export const projects: Project[] = [
   },
   {
     id: 'pr-photographer',
+    plate: 23,
     title: 'Photographer Portfolio',
     kind: 'practice',
     scope: 'frontend',
@@ -574,6 +604,7 @@ export const projects: Project[] = [
   },
   {
     id: 'pr-bike',
+    plate: 24,
     title: 'Coating Bike',
     kind: 'practice',
     scope: 'frontend',

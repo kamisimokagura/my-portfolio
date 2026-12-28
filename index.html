@@ -11,31 +11,41 @@
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:site" content="@Kagura_AL_AI" />
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      // the design's width system: PC begins at 1100px (spec §4.1)
+      tailwind.config = {
+        theme: {
+          screens: { sm: '640px', md: '768px', lg: '1100px', xl: '1280px', '2xl': '1536px' },
+        },
+      };
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
     <style>
       /* ----------------------------------------------------------------
-         開発図録 — design tokens (shigure design spec v1.0)
-         Carbon x Primer x デジタル庁 backbone, light editorial catalogue
+         深夜の開発図録 第三稿「役をそろえる」— shigure design spec v3
+         ink-black catalogue; the blue pencil marks only verification
       ----------------------------------------------------------------- */
       :root {
-        /* Surfaces — ink-black paper, layered like stacked sheets */
+        /* Surfaces — one ink-black sheet; panels reserved for dialogues */
         --color-bg:              #0B0D11;
+        --color-media:           #090B0E;
         --color-panel:           #13171E;
         --color-panel-subtle:    #1A1F28;
         --color-panel-hover:     #1E242E;
-        --color-media:           #090B0E;
 
         /* Borders */
         --color-line-soft:       #1E242D;
         --color-line:            #2B333F;
         --color-line-strong:     #4A5563;
+        --catalogue-edge:        #647387;
 
         /* Text */
         --color-ink:             #EFF3F7;
         --color-body:            #B7C0CB;
         --color-muted:           #7E8A98;
+        --catalogue-note:        #929EAD;
         --color-inverse:         #0B0D11;
 
         /* Accent — the blue pencil that marks what was verified */
@@ -69,20 +79,24 @@
         --font-jp: "IBM Plex Sans JP", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
         --font-code: ui-monospace, "SFMono-Regular", Consolas, monospace;
 
-        /* Layout */
-        --page-gutter: 20px;
-        --grid-gap: 16px;
-        --section-space: 56px;
+        /* Layout — catalogue measures (spec §4) */
         --content-max: 1280px;
         --nav-height: 64px;
+        --page-gutter: 20px;
+        --grid-gap: 16px;
+        --catalogue-section: 64px;
+        --catalogue-break: 40px;
+        /* inset of the text measure inside the outer frame; the large plate's
+           media is pulled out by the same amount (spec §4.1) */
+        --catalogue-inset: 0px;
+        --plate-radius: 2px;
 
         /* Radii & motion */
         --radius-xs: 3px;
         --radius-sm: 5px;
-        --radius-md: 8px;
-        --radius-lg: 12px;
         --duration-fast: 120ms;
         --duration-base: 180ms;
+        --catalogue-reflow: 220ms;
         --duration-dialog: 240ms;
         --ease-standard: cubic-bezier(0.2, 0, 0, 1);
       }
@@ -91,14 +105,16 @@
         :root {
           --page-gutter: 32px;
           --grid-gap: 20px;
-          --section-space: 72px;
+          --catalogue-section: 80px;
+          --catalogue-break: 48px;
         }
       }
       @media (min-width: 1100px) {
         :root {
           --page-gutter: 48px;
           --grid-gap: 24px;
-          --section-space: 96px;
+          --catalogue-section: 104px;
+          --catalogue-break: 64px;
         }
       }
 
@@ -106,7 +122,7 @@
         font-family: var(--font-sans);
         font-size: 1rem;
         font-weight: 400;
-        line-height: 1.75;
+        line-height: 1.8;
         letter-spacing: 0.01em;
         color: var(--color-body);
         background: var(--color-bg);
@@ -121,33 +137,74 @@
 
       .numeric { font-variant-numeric: tabular-nums; }
 
-      .type-display {
-        font-size: clamp(2.375rem, 5vw, 4rem);
-        font-weight: 700;
-        line-height: 1.24;
-        letter-spacing: -0.01em;
-      }
-      .type-section {
-        font-size: clamp(1.875rem, 3.2vw, 2.5rem);
-        font-weight: 700;
-        line-height: 1.35;
-        letter-spacing: -0.01em;
-      }
-      .type-card-title {
-        font-size: clamp(1.125rem, 1.5vw, 1.25rem);
-        font-weight: 700;
-        line-height: 1.5;
+      /* ---------------------------------------------------------------
+         H1 — 「役をそろえる」(spec §5.1)
+         the two 役 and the 分 of 分ける share one vertical axis.
+         indents are padding on the outer spans, in units of the base
+         size S, so the alignment holds at every width.
+      --------------------------------------------------------------- */
+      .h1-frame { container-type: inline-size; }
+      .h1-compose {
+        font-size: clamp(2rem, 11.4cqi, 6rem);
+        font-weight: 500;
+        line-height: 1.13;
         letter-spacing: 0;
+        font-kerning: none;
+        font-feature-settings: "palt" 0;
+        margin: 0;
+      }
+      .h1-compose .h1-line { display: block; }
+      @supports (container-type: inline-size) {
+        @container (min-width: 17.5rem) {
+          .h1-compose .h1-line-1 { padding-left: 2em; }
+          .h1-compose .h1-line-3 { padding-left: 4em; }
+        }
+      }
+      .h1-compose .h1-line-3 { margin-top: 0.06em; }
+      /* the entrance mask opens once the lines have arrived —
+         widened letter-spacing or 200% text can never clip the words */
+      @keyframes h1-unclip { to { overflow: visible; } }
+      /* Japanese line-end discipline: no orphaned single characters (review §7) */
+      .type-body, .type-plate-title, dd, .type-judgment { text-wrap: pretty; }
+      .h1-compose .h1-end {
+        font-size: 1.125em;
+        font-weight: 700;
+        line-height: 1.12;
+      }
+      /* type scale (spec §5.2) — stepped per width band: SP / mid / PC */
+      .type-section { font-size: 1.875rem; font-weight: 500; line-height: 1.32; letter-spacing: 0.01em; }
+      .type-judgment { font-size: 1.125rem; font-weight: 500; line-height: 1.55; }
+      .type-plate-title { font-size: 1.625rem; font-weight: 700; line-height: 1.38; }
+      .type-pair-title { font-size: 1.3125rem; font-weight: 500; line-height: 1.45; }
+      .type-card-title { font-size: 1.125rem; font-weight: 500; line-height: 1.5; }
+      @media (min-width: 768px) {
+        .type-section { font-size: 2.25rem; }
+        .type-judgment { font-size: 1.3125rem; }
+        .type-plate-title { font-size: 1.875rem; }
+        .type-pair-title { font-size: 1.375rem; }
+        .type-card-title { font-size: 1.1875rem; }
+      }
+      @media (min-width: 1100px) {
+        .type-section { font-size: 2.75rem; }
+        .type-judgment { font-size: 1.5rem; }
+        .type-plate-title { font-size: 2rem; }
+        .type-pair-title { font-size: 1.5rem; }
+        .type-card-title { font-size: 1.25rem; }
+      }
+      /* mid widths read wider — the cap meets the PC entry size so the headline
+         never shrinks at the 1100px threshold (review §5) */
+      @media (min-width: 768px) and (max-width: 1099px) {
+        .h1-compose { font-size: clamp(2rem, 11.4cqi, 4.7rem); }
       }
       .type-body {
         font-size: 1rem;
-        line-height: 1.75;
+        line-height: 1.8;
         letter-spacing: 0.01em;
       }
       .type-caption {
         font-size: 0.875rem;
         line-height: 1.6;
-        letter-spacing: 0.01em;
+        letter-spacing: 0.02em;
       }
 
       /* focus is always visible — the blue pencil circle */
@@ -156,12 +213,13 @@
         outline-offset: 3px;
       }
 
-      /* verification bracket — the site's own signature mark */
+      /* ---------------------------------------------------------------
+         verification bracket (spec §6.2) — transparent face, no fill,
+         no breathing. one pair of arms, drawn once, then still.
+      --------------------------------------------------------------- */
       .verify-bracket {
         position: relative;
-        background: var(--color-accent-subtle);
-        color: var(--color-accent);
-        border-radius: 3px;
+        background: transparent;
       }
       .verify-bracket::before,
       .verify-bracket::after {
@@ -176,32 +234,78 @@
       .verify-bracket::before { left: 0; border-left: 2px solid var(--color-accent); }
       .verify-bracket::after { right: 0; border-right: 2px solid var(--color-accent); }
 
-
-      /* card micro-interactions — the catalogue responds to the hand */
-      .card-shell { transition: border-color 180ms cubic-bezier(0.2,0,0,1), box-shadow 180ms; }
-      .card-shell:hover { box-shadow: 0 12px 36px rgba(0,0,0,.45); }
-      .media-asset { transition: transform 500ms cubic-bezier(0.2,0,0,1); }
-      .card-shell:hover .media-asset { transform: scale(1.025); }
-      .detail-arrow { transition: transform 180ms cubic-bezier(0.2,0,0,1); }
-      .card-shell:hover .detail-arrow, .detail-link:hover .detail-arrow { transform: translate(2px, -2px); }
-      .detail-open:hover { color: var(--color-accent-hover) !important; }
+      /* ---------------------------------------------------------------
+         catalogue interaction residue — only what carries meaning
+      --------------------------------------------------------------- */
+      .detail-arrow { transition: transform 180ms var(--ease-standard); }
+      .detail-link:hover .detail-arrow { transform: translate(2px, -2px); }
+      .detail-link {
+        text-decoration-line: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 4px;
+      }
+      .detail-link:hover { text-decoration-thickness: 2px; }
       .media-ctrl { transition: background-color 150ms, border-color 150ms; }
-      .media-ctrl:hover { border-color: var(--color-line-strong); }
+      .media-ctrl:hover { border-color: var(--catalogue-edge); }
 
-      /* verify-bracket breathe — subtle, once per while */
-      @keyframes bracket-in {
-        0% { box-shadow: 0 0 0 0 rgba(94,150,245,.0); }
-        40% { box-shadow: 0 0 0 5px rgba(94,150,245,.12); }
-        100% { box-shadow: 0 0 0 0 rgba(94,150,245,.0); }
+      /* filter choice — text and a 2px underline, never a box (spec §7.5) */
+      .filter-choice {
+        position: relative;
+        min-height: 44px;
+        padding: 0 8px;
+        font-size: 0.9375rem;
+        font-weight: 400;
+        color: var(--color-body);
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
       }
-      .verify-bracket { animation: bracket-in 5.2s ease-in-out infinite; }
-      @media (prefers-reduced-motion: reduce) {
-        .verify-bracket { animation: none; }
-        .media-asset, .detail-arrow { transition: none; }
+      .filter-choice + .filter-choice { margin-left: 4px; }
+      .filter-choice::after {
+        content: "";
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        bottom: 6px;
+        height: 2px;
+        background: transparent;
+        transition: background-color 180ms var(--ease-standard);
       }
+      .filter-choice[aria-pressed="true"] {
+        color: var(--color-ink);
+        font-weight: 500;
+      }
+      .filter-choice[aria-pressed="true"]::after { background: var(--color-ink); }
+      .filter-choice:hover { color: var(--color-ink); }
+
+      /* ---------------------------------------------------------------
+         text measure inside the outer frame (spec §4.1)
+         I = clamp(0px, 25cqi − 288px, 32px), resolved against the outer
+         frame via container units so nesting depth cannot skew it.
+         the large plate's media is pulled left by the same length.
+      --------------------------------------------------------------- */
+      /* the outer frame carries the page's minimum margins itself,
+         so the frame edge is the composition edge (spec §4.1) */
+      :root { --mm: 20px; }
+      @media (min-width: 768px) { :root { --mm: 32px; } }
+      @media (min-width: 1100px) { :root { --mm: 48px; } }
+      .catalogue-frame {
+        container-type: inline-size;
+        width: calc(100% - var(--mm) * 2);
+        max-width: 1280px;
+        margin-inline: auto;
+      }
+      .text-measure { padding-inline: clamp(0px, calc(25cqi - 288px), 32px); }
+      .plate-media-pull { margin-left: calc(-1 * clamp(0px, calc(25cqi - 288px), 32px)); }
+      /* the caption under the pulled media returns to the text measure */
+      .plate-caption-inset { margin-left: clamp(0px, calc(25cqi - 288px), 32px); }
 
       @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }
+        .detail-arrow { transition: none; }
         *, *::before, *::after {
           animation-duration: 0.01ms !important;
           animation-iteration-count: 1 !important;
