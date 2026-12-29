@@ -145,7 +145,10 @@
          forever and a few bright stars breathe. nothing draws itself
          once and dies.
       --------------------------------------------------------------- */
-      .hero-sky { position: relative; overflow: hidden; background: #04060a; }
+      .site-sky {
+        position: fixed; inset: 0; z-index: -1;
+        background: #04060a; overflow: hidden; pointer-events: none;
+      }
       .hero-sky-img {
         position: absolute; inset: -5%;
         background-image: var(--sky-img);
@@ -173,10 +176,6 @@
         0%, 100% { opacity: 0.1; transform: scale(0.75); }
         50%      { opacity: 0.85; transform: scale(1.1); }
       }
-      /* the bookend: the same sky receives the reader at the end */
-      .contact-sky { position: relative; overflow: hidden; }
-      .contact-sky .hero-sky-img { animation-duration: 150s; opacity: 0.66; background-position: center 68%; }
-      .contact-sky .hero-veil {
         background: linear-gradient(180deg, rgba(11,13,17,0.96) 0%, rgba(6,8,12,0.72) 30%, rgba(4,6,10,0.86) 100%);
       }
       /* plate media breathes on hover — interactive life, not performance */

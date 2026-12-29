@@ -364,31 +364,13 @@ const TWINKLES: { left: string; top: string; size: number; dur: string; delay: s
   { left: '8%', top: '30%', size: 4, dur: '5.6s', delay: '1.1s' },
 ];
 
-const Sky: React.FC<{ children?: React.ReactNode }> = () => (
-  <>
-    <div className="hero-sky-img" style={{ ['--sky-img' as string]: SKY_IMG }} aria-hidden="true" />
-    <div className="hero-veil" aria-hidden="true" />
-    {TWINKLES.map((s, i) => (
-      <span
-        key={i}
-        className="star-twinkle"
-        aria-hidden="true"
-        style={{
-          left: s.left, top: s.top, width: s.size, height: s.size,
-          ['--tw-dur' as string]: s.dur, ['--tw-delay' as string]: s.delay,
-        }}
-      />
-    ))}
-  </>
-);
-
 const Hero = () => (
   <section
     id="intro"
-    className="hero-sky w-full flex flex-col justify-end"
+    className="w-full flex flex-col justify-end relative"
     style={{ paddingTop: 'calc(var(--nav-height) + 24px)', minHeight: 'clamp(480px, 68vh, 700px)' }}
   >
-    <Sky />
+    <div className="hero-veil" aria-hidden="true" />
     <div className="catalogue-frame relative"><div className="text-measure">
       <div className="md:flex md:items-end md:justify-between md:gap-x-10 pb-7 md:pb-9">
         <div>
@@ -1145,7 +1127,7 @@ const Work = () => {
 
   return (
     <VideoControlContext.Provider value={registry}>
-      <section id="work" className="w-full scroll-mt-20 pt-8 md:pt-12 lg:pt-16 pb-8 md:pb-10 lg:pb-12" style={{ background: T.bg }}>
+      <section id="work" className="w-full scroll-mt-20 pt-8 md:pt-12 lg:pt-16 pb-8 md:pb-10 lg:pb-12" style={{ background: 'rgba(11,13,17,0.78)' }}>
         <div className="catalogue-frame">
           <div className="text-measure">
             <Reveal className="mb-6">
@@ -1329,7 +1311,7 @@ const Work = () => {
 // --- AI ---
 
 const AISection = () => (
-  <section id="ai" className="scroll-mt-20 relative pt-8 md:pt-10 lg:pt-14 pb-8 md:pb-10 lg:pb-12" style={{ background: T.panel, borderTop: `1px solid ${T.lineSoft}` }}>
+  <section id="ai" className="scroll-mt-20 relative pt-8 md:pt-10 lg:pt-14 pb-8 md:pb-10 lg:pb-12" style={{ background: 'rgba(19,23,30,0.74)', borderTop: `1px solid ${T.lineSoft}` }}>
     <div className="catalogue-frame"><div className="text-measure">
       <Reveal>
         <header className="mb-12 max-w-3xl">
@@ -1485,7 +1467,7 @@ const SKILL_GROUPS: [string, string][] = [
 ];
 
 const About = () => (
-  <section id="about" className="scroll-mt-20 pt-8 md:pt-10 lg:pt-14 pb-8 md:pb-10 lg:pb-12" style={{ background: T.bg }}>
+  <section id="about" className="scroll-mt-20 pt-8 md:pt-10 lg:pt-14 pb-8 md:pb-10 lg:pb-12" style={{ background: 'rgba(11,13,17,0.78)' }}>
     <div className="catalogue-frame"><div className="text-measure grid grid-cols-1 lg:grid-cols-12 gap-12">
       <div className="lg:col-span-5">
         <Reveal><h2 className="type-section mb-9">私について</h2></Reveal>
@@ -1595,8 +1577,7 @@ const Contact = () => {
   };
 
   return (
-    <section id="contact" className="contact-sky scroll-mt-20 pt-8 md:pt-10 lg:pt-14 pb-16 md:pb-20 lg:pb-24" style={{ borderTop: `1px solid ${T.lineSoft}` }}>
-      <div className="hero-sky-img" style={{ ['--sky-img' as string]: SKY_IMG }} aria-hidden="true" />
+    <section id="contact" className="scroll-mt-20 relative pt-8 md:pt-10 lg:pt-14 pb-16 md:pb-20 lg:pb-24" style={{ borderTop: `1px solid ${T.lineSoft}` }}>
       <div className="hero-veil" aria-hidden="true" />
       <div className="catalogue-frame relative"><div className="text-measure">
       <div className="mx-auto" style={{ maxWidth: 720 }}>
@@ -1687,7 +1668,22 @@ const Contact = () => {
 };
 
 const App = () => (
-  <div className="min-h-screen" style={{ background: T.bg, color: T.body }}>
+  <div className="min-h-screen" style={{ color: T.body }}>
+    {/* the sky is the ground of the whole site — fixed, always present,
+        breathing through every translucent section */}
+    <div className="site-sky" aria-hidden="true">
+      <div className="hero-sky-img" style={{ ['--sky-img' as string]: SKY_IMG }} />
+      {TWINKLES.map((s, i) => (
+        <span
+          key={i}
+          className="star-twinkle"
+          style={{
+            left: s.left, top: s.top, width: s.size, height: s.size,
+            ['--tw-dur' as string]: s.dur, ['--tw-delay' as string]: s.delay,
+          }}
+        />
+      ))}
+    </div>
     <Nav />
     <main>
       <Hero />
