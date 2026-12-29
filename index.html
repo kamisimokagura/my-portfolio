@@ -139,6 +139,58 @@
       .numeric { font-variant-numeric: tabular-nums; }
       .grid > *, .flex > * { min-width: 0; }
 
+      /* ---------------------------------------------------------------
+         the night sky — his own nebula photograph as the atmosphere.
+         motion here is ambient, not performed: the sky drifts slowly
+         forever and a few bright stars breathe. nothing draws itself
+         once and dies.
+      --------------------------------------------------------------- */
+      .hero-sky { position: relative; overflow: hidden; background: #04060a; }
+      .hero-sky-img {
+        position: absolute; inset: -5%;
+        background-image: var(--sky-img);
+        background-size: cover;
+        background-position: center 32%;
+        animation: sky-drift 120s ease-in-out infinite alternate;
+        will-change: transform;
+      }
+      @keyframes sky-drift {
+        from { transform: translate3d(0, 0, 0) scale(1.03); }
+        to   { transform: translate3d(-1.8%, -2.4%, 0) scale(1.1); }
+      }
+      .hero-veil {
+        position: absolute; inset: 0; pointer-events: none;
+        background:
+          linear-gradient(180deg, rgba(4,6,10,0.62) 0%, rgba(4,6,10,0.30) 38%, rgba(11,13,17,0.94) 100%);
+      }
+      .star-twinkle {
+        position: absolute; border-radius: 9999px; pointer-events: none;
+        background: radial-gradient(circle, #ffffff 0%, rgba(160,200,255,0.9) 40%, transparent 72%);
+        animation: twinkle var(--tw-dur, 5s) ease-in-out var(--tw-delay, 0s) infinite;
+        will-change: opacity, transform;
+      }
+      @keyframes twinkle {
+        0%, 100% { opacity: 0.1; transform: scale(0.75); }
+        50%      { opacity: 0.85; transform: scale(1.1); }
+      }
+      /* the bookend: the same sky receives the reader at the end */
+      .contact-sky { position: relative; overflow: hidden; }
+      .contact-sky .hero-sky-img { animation-duration: 150s; opacity: 0.66; background-position: center 68%; }
+      .contact-sky .hero-veil {
+        background: linear-gradient(180deg, rgba(11,13,17,0.96) 0%, rgba(6,8,12,0.72) 30%, rgba(4,6,10,0.86) 100%);
+      }
+      /* plate media breathes on hover — interactive life, not performance */
+      .plate-media-frame img, .plate-media-frame video { transition: transform 0.9s cubic-bezier(0.2, 0, 0, 1); }
+      .plate-hoverable:hover .plate-media-frame img,
+      .plate-hoverable:hover .plate-media-frame video { transform: scale(1.018); }
+      @media (prefers-reduced-motion: reduce) {
+        .hero-sky-img, .star-twinkle { animation: none !important; }
+        .plate-media-frame img, .plate-media-frame video { transition: none !important; }
+        .plate-hoverable:hover .plate-media-frame img,
+        .plate-hoverable:hover .plate-media-frame video { transform: none !important; }
+      }
+
+
       /* Japanese line-end discipline: no orphaned single characters (review §7) */
       .type-body, .type-plate-title, dd { text-wrap: pretty; }
       @media (prefers-reduced-motion: reduce) {

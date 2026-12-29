@@ -138,6 +138,7 @@ const Nav = () => {
 // again — then everything is still. No perpetual pulses.
 
 const LoopDiagram = () => {
+  const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -231,6 +232,40 @@ const LoopDiagram = () => {
                   </>
                 );
               })()}
+              {/* the circulating signals — ambient, continuous, unperformed.
+                  the forward loop carries the work plan→ship and home again;
+                  the small loop carries the fix verify→build→verify. they do
+                  not stop, because the loop does not stop */}
+              {(() => {
+                if (reduce) return null;
+                const cy = geo[0].cy;
+                const trough = Math.max(geo[3].bottom + 2, geo[0].bottom + 2) + 42;
+                const peak = Math.min(geo[2].top, geo[1].top) - 44;
+                const outer = [
+                  `M ${geo[0].cx} ${cy}`,
+                  `L ${geo[3].cx} ${cy}`,
+                  `L ${geo[3].cx} ${geo[3].bottom + 2}`,
+                  `C ${geo[3].cx} ${trough}, ${geo[0].cx} ${trough}, ${geo[0].cx} ${geo[0].bottom + 2}`,
+                  `L ${geo[0].cx} ${cy}`,
+                ].join(' ');
+                const fix = [
+                  `M ${geo[1].cx} ${cy}`,
+                  `L ${geo[2].cx} ${cy}`,
+                  `L ${geo[2].cx} ${geo[2].top - 2}`,
+                  `C ${geo[2].cx} ${peak}, ${geo[1].cx} ${peak}, ${geo[1].cx} ${geo[1].top - 2}`,
+                  `L ${geo[1].cx} ${cy}`,
+                ].join(' ');
+                return (
+                  <>
+                    <circle r="3" fill="var(--color-accent)" opacity="0.85" key={outer}>
+                      <animateMotion dur="14s" repeatCount="indefinite" path={outer} />
+                    </circle>
+                    <circle r="2.4" fill="var(--color-accent)" opacity="0.65" key={fix}>
+                      <animateMotion dur="8s" begin="-3s" repeatCount="indefinite" path={fix} />
+                    </circle>
+                  </>
+                );
+              })()}
             </svg>
           )}
 
@@ -307,18 +342,60 @@ const LoopDiagram = () => {
 };
 
 // --- Hero ----------------------------------------------------------------
-// the colophon: who this is and what they do, stated once at reading size.
-// no billboard statement — the work begins inside the first viewport.
+// the night sky is his own photograph. the atmosphere carries the identity;
+// the words stay at reading size. nothing here performs once — the sky
+// drifts and the bright stars breathe, always.
+
+const SKY_IMG = 'url("/images/nebula.webp")';
+
+// hand-placed bright stars — sparse so they read as the sky's own
+const TWINKLES: { left: string; top: string; size: number; dur: string; delay: string }[] = [
+  { left: '12%', top: '18%', size: 5, dur: '4.6s', delay: '0s' },
+  { left: '26%', top: '34%', size: 4, dur: '6.2s', delay: '1.3s' },
+  { left: '38%', top: '12%', size: 6, dur: '5.4s', delay: '2.1s' },
+  { left: '52%', top: '26%', size: 4, dur: '7s', delay: '0.6s' },
+  { left: '64%', top: '10%', size: 5, dur: '5.8s', delay: '3s' },
+  { left: '74%', top: '30%', size: 4, dur: '6.6s', delay: '1.8s' },
+  { left: '86%', top: '16%', size: 6, dur: '4.9s', delay: '2.6s' },
+  { left: '18%', top: '48%', size: 4, dur: '6.4s', delay: '0.9s' },
+  { left: '46%', top: '44%', size: 5, dur: '5.2s', delay: '1.5s' },
+  { left: '68%', top: '52%', size: 4, dur: '7.4s', delay: '0.2s' },
+  { left: '90%', top: '44%', size: 5, dur: '6s', delay: '2.9s' },
+  { left: '8%', top: '30%', size: 4, dur: '5.6s', delay: '1.1s' },
+];
+
+const Sky: React.FC<{ children?: React.ReactNode }> = () => (
+  <>
+    <div className="hero-sky-img" style={{ ['--sky-img' as string]: SKY_IMG }} aria-hidden="true" />
+    <div className="hero-veil" aria-hidden="true" />
+    {TWINKLES.map((s, i) => (
+      <span
+        key={i}
+        className="star-twinkle"
+        aria-hidden="true"
+        style={{
+          left: s.left, top: s.top, width: s.size, height: s.size,
+          ['--tw-dur' as string]: s.dur, ['--tw-delay' as string]: s.delay,
+        }}
+      />
+    ))}
+  </>
+);
 
 const Hero = () => (
-  <section id="intro" className="w-full" style={{ background: T.bg, paddingTop: 'calc(var(--nav-height) + 24px)' }}>
-    <div className="catalogue-frame"><div className="text-measure">
-      <div className="md:flex md:items-end md:justify-between md:gap-x-10 pb-6 md:pb-7 border-b" style={{ borderColor: T.line }}>
+  <section
+    id="intro"
+    className="hero-sky w-full flex flex-col justify-end"
+    style={{ paddingTop: 'calc(var(--nav-height) + 24px)', minHeight: 'clamp(480px, 68vh, 700px)' }}
+  >
+    <Sky />
+    <div className="catalogue-frame relative"><div className="text-measure">
+      <div className="md:flex md:items-end md:justify-between md:gap-x-10 pb-7 md:pb-9">
         <div>
-          <h1 className="type-caption font-medium" style={{ color: T.note }}>
+          <h1 className="type-caption font-medium" style={{ color: 'rgba(214,226,244,0.85)' }}>
             AL — AI駆動開発のエンジニア
           </h1>
-          <p className="type-body mt-3" style={{ color: T.body, maxWidth: '34em' }}>
+          <p className="type-body mt-3" style={{ color: 'rgba(232,238,248,0.94)', maxWidth: '34em', textShadow: '0 1px 14px rgba(0,0,0,0.6)' }}>
             Webアプリや業務の自動化を、企画から運用まで担当します。複数のAIに役割を分けて、開発を進めています。
           </p>
         </div>
@@ -336,34 +413,11 @@ const Hero = () => (
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 text-sm font-medium detail-link"
-            style={{ color: T.ink, minHeight: 44 }}
+            style={{ color: 'rgba(232,238,248,0.94)', minHeight: 44 }}
           >
             <Github size={15} /> GitHub
           </a>
         </div>
-      </div>
-    </div></div>
-  </section>
-);
-
-// --- Method --------------------------------------------------------------
-// the working method, documented where documentation belongs — after the
-// work itself. the figure is still: print does not perform, it informs.
-
-const Method = () => (
-  <section id="method" className="scroll-mt-20 w-full pt-10 md:pt-12 lg:pt-14 pb-10 md:pb-12 lg:pb-14" style={{ background: T.bg, borderTop: `1px solid ${T.lineSoft}` }}>
-    <div className="catalogue-frame"><div className="text-measure">
-      <h2 className="type-section mb-6">開発の進め方</h2>
-      <div className="max-w-2xl">
-        <p className="text-lg md:text-xl font-medium jp-display leading-relaxed" style={{ color: T.ink }}>
-          作る役と、確かめる役を、分ける。
-        </p>
-        <p className="type-body mt-4" style={{ color: T.body }}>
-          実装はAIが分担し、最後に判断するのは私です。AIの完了報告を実行記録と照らし合わせ、必要なら実装に戻します。
-        </p>
-      </div>
-      <div className="mt-8 md:mt-10">
-        <LoopDiagram />
       </div>
     </div></div>
   </section>
@@ -513,7 +567,7 @@ const PlateMedia: React.FC<{ project: Project; mode: 'auto' | 'manual'; eager?: 
   return (
     <div
       ref={wrapRef}
-      className="overflow-hidden relative"
+      className="overflow-hidden relative plate-media-frame"
       style={{ aspectRatio: '16 / 9', background: T.media, borderRadius: 'var(--plate-radius)', border: `1px solid ${T.lineSoft}` }}
     >
       {project.video ? (
@@ -602,7 +656,7 @@ const MediaNote: React.FC<{ project: Project; className?: string }> = ({ project
 // the large plate — 8 columns of moving image pulled out of the measure,
 // 4 columns of evidence beside it (spec §7.2)
 const LargePlate: React.FC<{ project: Project; onOpen: (p: Project) => void }> = ({ project, onOpen }) => (
-  <article className="lg:grid lg:grid-cols-12 lg:gap-x-6 lg:grid-rows-[auto_1fr]">
+  <article className="plate-hoverable lg:grid lg:grid-cols-12 lg:gap-x-6 lg:grid-rows-[auto_1fr]">
     <div className="lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:pt-4">
       <Biblio project={project} />
       <h3 className="type-plate-title mt-3">
@@ -635,7 +689,7 @@ const LargePlate: React.FC<{ project: Project; onOpen: (p: Project) => void }> =
 
 // the pair — media first so the two posters compare at rest (spec §7.3)
 const PairPlate: React.FC<{ project: Project; onOpen: (p: Project) => void }> = ({ project, onOpen }) => (
-  <article>
+  <article className="plate-hoverable">
     <figure>
       <PlateMedia project={project} mode="manual" />
       <MediaNote project={project} />
@@ -660,7 +714,7 @@ const SmallPlate: React.FC<{ project: Project; onOpen: (p: Project) => void }> =
   const rest = techs.length - shown.length;
 
   return (
-    <article className="h-full flex flex-col">
+    <article className="plate-hoverable h-full flex flex-col">
       {/* SP: thumbnail left, biblio+title right; sm and up: stacked */}
       <div className="flex gap-4 md:block">
         <figure className="shrink-0 w-[clamp(88px,27.5vw,112px)] md:w-full">
@@ -1291,6 +1345,23 @@ const AISection = () => (
         </header>
       </Reveal>
 
+      {/* how the work is walked — the method is the opening of the journey,
+          documented here rather than shouted at the door */}
+      <div className="mb-12 md:mb-14">
+        <h3 className="text-xl font-medium jp-display mb-5" style={{ color: T.ink }}>開発の進め方</h3>
+        <div className="max-w-2xl">
+          <p className="text-lg md:text-xl font-medium jp-display leading-relaxed" style={{ color: T.ink }}>
+            作る役と、確かめる役を、分ける。
+          </p>
+          <p className="type-body mt-4" style={{ color: T.body }}>
+            実装はAIが分担し、最後に判断するのは私です。AIの完了報告を実行記録と照らし合わせ、必要なら実装に戻します。
+          </p>
+        </div>
+        <div className="mt-8 md:mt-9">
+          <LoopDiagram />
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10">
         <div className="lg:col-span-5">
           <Reveal>
@@ -1524,8 +1595,10 @@ const Contact = () => {
   };
 
   return (
-    <section id="contact" className="scroll-mt-20 pt-8 md:pt-10 lg:pt-14 pb-16 md:pb-20 lg:pb-24" style={{ background: T.panel, borderTop: `1px solid ${T.lineSoft}` }}>
-      <div className="catalogue-frame"><div className="text-measure">
+    <section id="contact" className="contact-sky scroll-mt-20 pt-8 md:pt-10 lg:pt-14 pb-16 md:pb-20 lg:pb-24" style={{ borderTop: `1px solid ${T.lineSoft}` }}>
+      <div className="hero-sky-img" style={{ ['--sky-img' as string]: SKY_IMG }} aria-hidden="true" />
+      <div className="hero-veil" aria-hidden="true" />
+      <div className="catalogue-frame relative"><div className="text-measure">
       <div className="mx-auto" style={{ maxWidth: 720 }}>
         <Reveal>
           <div className="mb-10">
@@ -1619,7 +1692,6 @@ const App = () => (
     <main>
       <Hero />
       <Work />
-      <Method />
       <AISection />
       <About />
       <Contact />
