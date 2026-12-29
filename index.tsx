@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence, useReducedMotion, useInView } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Github, ChevronDown, X as Close, Lock, Play, Pause, Check, RotateCcw } from 'lucide-react';
 import {
   projects, KIND_LABEL, SCOPE_LABEL, aiTimeline, aiServices, aiPractices,
@@ -41,7 +41,6 @@ const T = {
   scrim: 'var(--color-scrim)',
 } as const;
 
-const EASE = [0.2, 0, 0, 1] as const;
 const SPRING = { type: 'spring', stiffness: 320, damping: 30 } as const;
 
 const XLogo = ({ size = 16 }: { size?: number }) => (
@@ -50,22 +49,12 @@ const XLogo = ({ size = 16 }: { size?: number }) => (
   </svg>
 );
 
-// Rise-in reveal on scroll; collapses to nothing when reduced motion is set.
+// Content is present, not performed: no entrance choreography. The component
+// remains only so the document structure reads as it did; it renders a plain div.
 const Reveal: React.FC<{ children: React.ReactNode; delay?: number; className?: string; y?: number }> = ({
-  children, delay = 0, className, y = 28,
+  children, className,
 }) => {
-  const reduce = useReducedMotion();
-  return (
-    <motion.div
-      className={className}
-      initial={reduce ? false : { opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-60px' }}
-      transition={{ duration: 0.7, delay, ease: EASE }}
-    >
-      {children}
-    </motion.div>
-  );
+  return <div className={className}>{children}</div>;
 };
 
 const plateNo = (n: number) => `図版${String(n).padStart(2, '0')}`;
@@ -101,13 +90,10 @@ const Nav = () => {
   }, []);
 
   return (
-    <motion.nav
+    <nav
       className="fixed top-0 left-0 w-full z-50"
       style={{ background: 'color-mix(in srgb, var(--color-bg) 88%, transparent)', borderBottom: `1px solid ${T.lineSoft}`, minHeight: 'var(--nav-height)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}
       aria-label="サイト内ナビゲーション"
-      initial={{ y: -64 }}
-      animate={{ y: 0 }}
-      transition={{ duration: 0.6, ease: EASE }}
     >
       <div className="catalogue-frame h-full"><div className="text-measure h-full min-h-[var(--nav-height)] flex justify-between items-center gap-x-4">
         <a href="#intro" onClick={scrollToId('intro')} className="text-2xl font-bold tracking-tight jp-display" style={{ color: T.ink }}>
@@ -141,7 +127,7 @@ const Nav = () => {
           })}
         </ul>
       </div></div>
-    </motion.nav>
+    </nav>
   );
 };
 
@@ -152,9 +138,7 @@ const Nav = () => {
 // again — then everything is still. No perpetual pulses.
 
 const LoopDiagram = () => {
-  const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.35 });
 
   const containerRef = useRef<HTMLDivElement>(null);
   const nodeRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -185,11 +169,6 @@ const LoopDiagram = () => {
           ) {
             return prev;
           }
-          // geometry genuinely changed — an interrupted journey settles into stillness
-          if (journeyStartedRef.current) {
-            setDot(null);
-            setArcLit(false);
-          }
           return boxes;
         });
       }
@@ -199,58 +178,6 @@ const LoopDiagram = () => {
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', measure); };
   }, []);
 
-  // the return journey — one dot, three phases, then still (spec §8.1)
-  const [dot, setDot] = useState<{ x: number; y: number; o: number } | null>(null);
-  const [arcLit, setArcLit] = useState(false);
-  const journeyStartedRef = useRef(false);
-  useEffect(() => {
-    if (!inView || reduce || !geo || journeyStartedRef.current) return;
-    journeyStartedRef.current = true;
-    // build phase paths in an offscreen svg
-    const NS = 'http://www.w3.org/2000/svg';
-    const mk = (d: string) => {
-      const p = document.createElementNS(NS, 'path');
-      p.setAttribute('d', d);
-      return p;
-    };
-    const cy = geo[0].cy;
-    const fwd1 = mk(`M ${geo[0].cx} ${cy} L ${geo[1].cx} ${cy} L ${geo[2].cx} ${cy}`);
-    const peak = Math.min(geo[2].top, geo[1].top) - 44;
-    const back = mk(`M ${geo[2].cx} ${geo[2].top - 2} C ${geo[2].cx} ${peak}, ${geo[1].cx} ${peak}, ${geo[1].cx} ${geo[1].top - 2}`);
-    const fwd2 = mk(`M ${geo[1].cx} ${cy} L ${geo[2].cx} ${cy} L ${geo[3].cx} ${cy}`);
-    const phases = [
-      { t0: 320, t1: 880, path: fwd1 },
-      { t0: 1040, t1: 1500, path: back },
-      { t0: 1500, t1: 2240, path: fwd2 },
-    ];
-    const start = performance.now();
-    let raf = 0;
-    const tick = (now: number) => {
-      const t = now - start;
-      const phase = phases.find((p) => t >= p.t0 && t <= p.t1);
-      if (phase) {
-        const frac = (t - phase.t0) / (phase.t1 - phase.t0);
-        const len = phase.path.getTotalLength();
-        const pt = phase.path.getPointAtLength(frac * len);
-        // fade the dot out across the last 140ms of the final journey
-        const fade = phase === phases[2] && t > phase.t1 - 140 ? (phase.t1 - t) / 140 : 1;
-        const fadeIn = t - phase.t0 < 90 ? (t - phase.t0) / 90 : 1;
-        setDot({ x: pt.x, y: pt.y, o: Math.min(fade, fadeIn) });
-        setArcLit(phase === phases[1]);
-      } else if (t > phases[2].t1) {
-        setDot(null);
-        setArcLit(false);
-        return; // the diagram is still now — stop the clock
-      } else {
-        setDot(null);
-        setArcLit(false);
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [inView, reduce, geo]);
-
   const steps = [
     { key: 'plan', label: '企画', note: '要件を決める', verify: false },
     { key: 'build', label: '実装', note: 'AIが分担する', verify: false },
@@ -259,10 +186,7 @@ const LoopDiagram = () => {
   ];
 
   return (
-    <figure aria-labelledby="loop-caption" className="w-full" ref={ref}>
-      <figcaption id="loop-caption" className="type-caption mb-4" style={{ color: T.note }}>
-        開発の進め方
-      </figcaption>
+    <figure aria-label="開発工程の図" className="w-full" ref={ref}>
       <div className="border-t border-b py-8 md:py-10 relative" style={{ borderColor: T.line }}>
         {/* horizontal flow — desktop */}
         <div className="hidden md:block relative pt-12 pb-14" ref={containerRef}>
@@ -275,21 +199,8 @@ const LoopDiagram = () => {
                 const x2 = geo[i + 1].left - 6;
                 return (
                   <g key={i}>
-                    <line x1={x1} y1={y} x2={x2} y2={y} stroke={T.line} strokeWidth="1.5" opacity="0.5" />
-                    <motion.line
-                      x1={x1} y1={y} x2={x2} y2={y}
-                      stroke={T.edge} strokeWidth="1.5"
-                      initial={reduce ? false : { pathLength: 0 }}
-                      animate={{ pathLength: inView || reduce ? 1 : 0 }}
-                      transition={{ duration: 0.36, ease: 'linear' }}
-                    />
-                    <motion.path
-                      d={`M ${x2} ${y} l -9 -5 v 10 z`}
-                      fill={T.edge}
-                      initial={reduce ? false : { opacity: 0 }}
-                      animate={{ opacity: inView || reduce ? 1 : 0 }}
-                      transition={{ delay: 0.3, duration: 0.12 }}
-                    />
+                    <line x1={x1} y1={y} x2={x2} y2={y} stroke={T.edge} strokeWidth="1.5" />
+                    <path d={`M ${x2} ${y} l -9 -5 v 10 z`} fill={T.edge} />
                   </g>
                 );
               })}
@@ -302,22 +213,8 @@ const LoopDiagram = () => {
                 const d = `M ${sx} ${sy} C ${sx} ${peak}, ${ex} ${peak}, ${ex} ${ey}`;
                 return (
                   <>
-                    <motion.path
-                      d={d} fill="none" strokeWidth="1.5"
-                      initial={reduce ? false : { pathLength: 0 }}
-                      animate={{ pathLength: inView || reduce ? 1 : 0 }}
-                      transition={{ duration: 0.6, delay: 0.36, ease: EASE }}
-                      stroke={arcLit ? 'var(--color-accent)' : 'var(--catalogue-edge)'}
-                      style={{ transition: 'stroke 160ms' }}
-                    />
-                    <motion.path
-                      d={`M ${ex} ${ey + 2} l 7.5 -2 l -4.2 -7.5 z`}
-                      initial={reduce ? false : { opacity: 0 }}
-                      animate={{ opacity: inView || reduce ? 1 : 0 }}
-                      transition={{ delay: 0.9, duration: 0.12 }}
-                      fill={arcLit ? 'var(--color-accent)' : 'var(--catalogue-edge)'}
-                      style={{ transition: 'fill 160ms' }}
-                    />
+                    <path d={d} fill="none" strokeWidth="1.5" stroke={T.edge} />
+                    <path d={`M ${ex} ${ey + 2} l 7.5 -2 l -4.2 -7.5 z`} fill={T.edge} />
                   </>
                 );
               })()}
@@ -329,25 +226,11 @@ const LoopDiagram = () => {
                 const d = `M ${sx} ${sy} C ${sx} ${trough}, ${ex} ${trough}, ${ex} ${ey}`;
                 return (
                   <>
-                    <motion.path
-                      d={d} fill="none" stroke={T.edge} strokeWidth="1.5" strokeDasharray="3 5"
-                      initial={reduce ? false : { opacity: 0 }}
-                      animate={{ opacity: inView || reduce ? 1 : 0 }}
-                      transition={{ duration: 0.6, delay: 0.5, ease: EASE }}
-                    />
-                    <motion.path
-                      d={`M ${ex} ${ey - 2} l 7.5 2 l -4.2 7.5 z`} fill={T.edge}
-                      initial={reduce ? false : { opacity: 0 }}
-                      animate={{ opacity: inView || reduce ? 1 : 0 }}
-                      transition={{ delay: 1.05, duration: 0.12 }}
-                    />
+                    <path d={d} fill="none" stroke={T.edge} strokeWidth="1.5" strokeDasharray="3 5" />
+                    <path d={`M ${ex} ${ey - 2} l 7.5 2 l -4.2 7.5 z`} fill={T.edge} />
                   </>
                 );
               })()}
-              {/* the travelling dot — one journey, then it is gone */}
-              {dot && (
-                <circle cx={dot.x} cy={dot.y} r="3" fill="var(--color-accent)" opacity={dot.o} />
-              )}
             </svg>
           )}
 
@@ -369,44 +252,36 @@ const LoopDiagram = () => {
         {/* vertical flow — mobile: one continuous line of progress, verify bracketed */}
         <ol className="md:hidden space-y-0 relative" aria-label="開発工程">
           {/* the rail — a single line joining every dot */}
-          <motion.span
+          <span
             aria-hidden="true"
-            className="absolute w-px" style={{ background: T.edge, left: 11, top: 22, bottom: 22, transformOrigin: 'top' }}
-            initial={reduce ? false : { scaleY: 0 }} animate={inView ? { scaleY: 1 } : { scaleY: 0 }} transition={{ duration: 0.7, ease: EASE }}
+            className="absolute w-px" style={{ background: T.edge, left: 11, top: 22, bottom: 22 }}
           />
-          {steps.map((s, i) => (
+          {steps.map((s) => (
             <li key={s.key} className="flex items-stretch gap-4 relative">
               <div className="flex flex-col items-center w-6 shrink-0" aria-hidden="true">
-                <motion.span
+                <span
                   className="w-2 h-2 rounded-full mt-5 relative" style={{ background: s.verify ? T.accent : T.edge, boxShadow: `0 0 0 3px ${T.bg}` }}
-                  initial={reduce ? false : { scale: 0 }} animate={inView ? { scale: 1 } : {}} transition={{ delay: i * 0.15, ...SPRING }}
                 />
               </div>
-              <motion.div
+              <div
                 className={`flex-1 mb-2 px-4 py-3 ${s.verify ? 'verify-bracket' : ''}`}
-                initial={reduce ? false : { opacity: 0, x: -14 }}
-                animate={inView ? { opacity: 1, x: 0 } : {}}
-                transition={{ duration: 0.45, delay: i * 0.14, ease: EASE }}
               >
                 <p className="text-base font-bold jp-display" style={{ color: T.ink }}>
                   {s.label}
                   <span className="type-caption font-normal ml-3" style={{ color: T.note }}>{s.note}</span>
                 </p>
                 {s.verify && (
-                  <motion.p
+                  <p
                     className="type-caption mt-1.5 flex items-center gap-1.5"
                     style={{ color: T.body }}
-                    initial={reduce ? false : { opacity: 0 }}
-                    animate={inView ? { opacity: 1 } : {}}
-                    transition={{ delay: i * 0.14 + 0.7, duration: 0.4 }}
                   >
                     <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true" className="shrink-0">
                       <path d="M 12 10 C 12 3, 6 2, 3 2 M 6 0 L 2.5 2 6 4.5" fill="none" stroke={T.accent} strokeWidth="1.5" />
                     </svg>
                     問題があれば実装へ戻り、再検証する
-                  </motion.p>
+                  </p>
                 )}
-              </motion.div>
+              </div>
             </li>
           ))}
         </ol>
@@ -432,92 +307,67 @@ const LoopDiagram = () => {
 };
 
 // --- Hero ----------------------------------------------------------------
-// upper measure: the aligned lines and the short introduction
-// lower measure: the judgment sentence beside the process figure
+// the colophon: who this is and what they do, stated once at reading size.
+// no billboard statement — the work begins inside the first viewport.
 
-const Hero = () => {
-  const reduce = useReducedMotion();
-  return (
-    <section id="intro" className="w-full" style={{ background: T.bg, paddingTop: 'calc(var(--nav-height) + 32px)' }}>
-      <div className="catalogue-frame"><div className="text-measure">
-        {/* upper measure — the composed lines left, the introduction right */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-5 lg:gap-x-6 gap-y-6 items-center">
-          <div className="lg:col-span-8">
-            {/* the byline reads first in the shared reading order; on PC it joins
-                the right-hand group instead and the left begins with the lines */}
-            <p className="type-caption font-medium mb-4 lg:hidden" style={{ color: T.note }}>
-              AL　AI駆動開発のエンジニア
-            </p>
-            {/* the whole copy is visible from the start — no staggered reveal (review3) */}
-            <h1 className="h1-flat">
-              <span className="line line-1">作る役と、</span><span className="line line-2">確かめる役を、</span><span className="line line-3">分ける。</span>
-            </h1>
-          </div>
-          <div className="lg:col-span-4 lg:pb-2">
-            <motion.div
-              className="md:grid md:grid-cols-8 lg:block gap-x-6"
-              initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.4, ease: EASE }}
-            >
-              {/* visual companion of the mobile byline — never read twice */}
-              <p aria-hidden="true" className="hidden lg:block text-base font-medium mb-3" style={{ color: T.note }}>
-                AL　AI駆動開発のエンジニア
-              </p>
-              <p className="type-body md:col-span-5" style={{ color: T.body, maxWidth: '21em' }}>
-                Webアプリや業務の自動化を、企画から運用まで担当します。複数のAIに役割を分けて、開発を進めています。
-              </p>
-              <div className="mt-6 md:mt-0 lg:mt-6 md:col-span-3 flex flex-wrap items-center gap-4 md:content-start">
-                <a
-                  href="#work"
-                  onClick={scrollToId('work')}
-                  className="inline-flex items-center justify-center gap-2 px-6 text-base font-medium rounded-[5px]"
-                  style={{ background: T.primary, color: T.inverse, minHeight: 48 }}
-                >
-                  実績を見る <ChevronDown className="w-4 h-4" />
-                </a>
-                <a
-                  href={GITHUB_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 text-base font-medium detail-link"
-                  style={{ color: T.ink, minHeight: 48 }}
-                >
-                  <Github size={16} /> GitHub
-                </a>
-              </div>
-            </motion.div>
-          </div>
+const Hero = () => (
+  <section id="intro" className="w-full" style={{ background: T.bg, paddingTop: 'calc(var(--nav-height) + 24px)' }}>
+    <div className="catalogue-frame"><div className="text-measure">
+      <div className="md:flex md:items-end md:justify-between md:gap-x-10 pb-6 md:pb-7 border-b" style={{ borderColor: T.line }}>
+        <div>
+          <h1 className="type-caption font-medium" style={{ color: T.note }}>
+            AL — AI駆動開発のエンジニア
+          </h1>
+          <p className="type-body mt-3" style={{ color: T.body, maxWidth: '30em' }}>
+            Webアプリや業務の自動化を、企画から運用まで担当します。複数のAIに役割を分けて、開発を進めています。
+          </p>
         </div>
-
-        {/* lower measure — the judgment beside the figure */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-5 lg:gap-x-6 gap-y-8 mt-8 md:mt-10 lg:mt-12">
-          <motion.div
-            className="lg:col-span-4"
-            initial={reduce ? false : { opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-40px' }} transition={{ duration: 0.6, ease: EASE }}
+        <div className="mt-5 md:mt-0 flex flex-wrap items-center gap-x-5 gap-y-3 shrink-0">
+          <a
+            href="#work"
+            onClick={scrollToId('work')}
+            className="inline-flex items-center justify-center gap-2 px-5 text-sm font-medium rounded-[5px]"
+            style={{ background: T.primary, color: T.inverse, minHeight: 44 }}
           >
-            <p className="type-judgment jp-display" style={{ color: T.ink, maxWidth: '14em' }}>
-              最後に判断するのは、私です。
-            </p>
-            <p className="type-body mt-4" style={{ color: T.body, maxWidth: '24em' }}>
-              AIの完了報告を実行記録と照らし合わせ、必要なら実装に戻します。
-            </p>
-          </motion.div>
-          <div className="lg:col-span-8">
-            <LoopDiagram />
-          </div>
+            実績を見る <ChevronDown className="w-4 h-4" />
+          </a>
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 text-sm font-medium detail-link"
+            style={{ color: T.ink, minHeight: 44 }}
+          >
+            <Github size={15} /> GitHub
+          </a>
         </div>
+      </div>
+    </div></div>
+  </section>
+);
 
-        {/* the record — one plain sentence, no enlarged numbers */}
-        <motion.p
-          className="type-caption mt-6"
-          style={{ color: T.note }}
-          initial={reduce ? false : { opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ duration: 0.6, delay: 0.2 }}
-        >
-          生成AIの利用は約3年。2024年から業務に取り入れ、10以上のAIサービスを使い分けています。自作のフック（AIの動作を確認する仕組み）は75以上。
-        </motion.p>
-      </div></div>
-    </section>
-  );
-};
+// --- Method --------------------------------------------------------------
+// the working method, documented where documentation belongs — after the
+// work itself. the figure is still: print does not perform, it informs.
+
+const Method = () => (
+  <section id="method" className="scroll-mt-20 w-full pt-10 md:pt-12 lg:pt-14 pb-10 md:pb-12 lg:pb-14" style={{ background: T.bg, borderTop: `1px solid ${T.lineSoft}` }}>
+    <div className="catalogue-frame"><div className="text-measure">
+      <h2 className="type-section mb-6">開発の進め方</h2>
+      <div className="max-w-2xl">
+        <p className="text-lg md:text-xl font-medium jp-display leading-relaxed" style={{ color: T.ink }}>
+          作る役と、確かめる役を、分ける。
+        </p>
+        <p className="type-body mt-4" style={{ color: T.body }}>
+          実装はAIが分担し、最後に判断するのは私です。AIの完了報告を実行記録と照らし合わせ、必要なら実装に戻します。
+        </p>
+      </div>
+      <div className="mt-8 md:mt-10">
+        <LoopDiagram />
+      </div>
+    </div></div>
+  </section>
+);
 
 // --- Work ----------------------------------------------------------------
 
@@ -888,33 +738,28 @@ const useFocusTrap = (active: boolean, ref: React.RefObject<HTMLElement | null>,
   }, [active, ref, onClose]);
 };
 
-// the case-study pipeline — steps cascade in when the modal opens
+// the case-study pipeline — present in full when the modal opens
 const WorkflowPipeline: React.FC<{ steps: { label: string; note: string }[] }> = ({ steps }) => {
-  const reduce = useReducedMotion();
   return (
     <ol className="grid gap-3 md:gap-0 md:grid-flow-col md:auto-cols-fr">
       {steps.map((s, i) => (
         <li key={s.label} className="relative md:pr-4">
-          <motion.div
+          <div
             className="rounded-[5px] border p-3.5 h-full"
             style={{ borderColor: T.line, background: T.panelSubtle }}
-            initial={reduce ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.35 + i * 0.14, duration: 0.5, ease: EASE }}
           >
             <p className="flex items-baseline gap-2">
               <span className="numeric text-sm font-bold" style={{ color: T.accent }}>{i + 1}</span>
               <span className="text-[15px] font-bold jp-display" style={{ color: T.ink }}>{s.label}</span>
             </p>
             <p className="type-caption mt-1.5 leading-[1.65]" style={{ color: T.body }}>{s.note}</p>
-          </motion.div>
+          </div>
           {i < steps.length - 1 && (
-            <motion.span
+            <span
               className="hidden md:block absolute top-1/2 -right-1 w-3 -translate-y-1/2 z-10"
-              initial={reduce ? false : { opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.5 + i * 0.14, duration: 0.4 }}
             >
               <svg width="12" height="10" viewBox="0 0 12 10"><path d="M0 5h8M5.5 1.5L9 5l-3.5 3.5" fill="none" stroke="var(--color-line-strong)" strokeWidth="1.5" /></svg>
-            </motion.span>
+            </span>
           )}
         </li>
       ))}
@@ -978,7 +823,6 @@ const ModalMedia: React.FC<{ project: Project }> = ({ project }) => {
 
 const ProjectModal: React.FC<{ project: Project | null; onClose: () => void }> = ({ project, onClose }) => {
   const panelRef = useRef<HTMLElement>(null);
-  const reduceMotion = useReducedMotion();
 
   // the page behind the dialog becomes inert — focus and pointers stay inside (spec §7.6.3)
   // declared before the focus trap so its cleanup lifts inert ahead of the focus restore
@@ -1010,23 +854,22 @@ const ProjectModal: React.FC<{ project: Project | null; onClose: () => void }> =
             role="dialog" aria-modal="true" aria-labelledby="project-title"
             className="relative w-full max-h-[94dvh] md:max-h-[90dvh] overflow-y-auto rounded-t-xl md:rounded-xl border"
             style={{ background: T.panel, borderColor: T.line, maxWidth: 880, boxShadow: '0 32px 90px #000000AA' }}
-            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.99 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={reduceMotion ? { duration: 0.12 } : { type: 'spring', stiffness: 380, damping: 34 }}
+            transition={{ duration: 0.15 }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="sticky top-0 z-20 flex justify-end pointer-events-none" style={{ height: 0 }}>
-              <motion.button
+              <button
                 type="button"
                 onClick={onClose}
                 aria-label="閉じる"
-                className="pointer-events-auto mt-3 mr-3 rounded-full flex items-center justify-center border"
-                style={{ width: 44, height: 44, background: 'rgba(11,13,17,0.88)', borderColor: T.line, color: T.body, backdropFilter: 'blur(4px)' }}
-                whileHover={reduceMotion ? undefined : { scale: 1.08, rotate: 90 }} whileTap={{ scale: 0.92 }} transition={SPRING}
+                className="pointer-events-auto mt-3 mr-3 rounded-full flex items-center justify-center border transition-colors hover:border-[var(--color-line-strong)]"
+                style={{ width: 44, height: 44, background: 'rgba(11,13,17,0.88)', borderColor: T.line, color: T.body, backdropFilter: 'blur(4px)', transitionDuration: 'var(--duration-fast)' }}
               >
                 <Close size={18} />
-              </motion.button>
+              </button>
             </div>
 
             {project.video ? (
@@ -1038,10 +881,7 @@ const ProjectModal: React.FC<{ project: Project | null; onClose: () => void }> =
             )}
 
             <div className="p-6 md:p-10 space-y-8">
-              <motion.header
-                className="space-y-2.5"
-                initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, duration: 0.5, ease: EASE }}
-              >
+              <header className="space-y-2.5">
                 <p className="type-caption font-medium flex items-center flex-wrap gap-x-3 gap-y-0.5 numeric" style={{ color: T.note }}>
                   <span className="font-medium" style={{ color: T.body }}>{plateNo(project.plate)}</span>
                   <span>{KIND_LABEL[project.kind].jp}</span>
@@ -1049,11 +889,10 @@ const ProjectModal: React.FC<{ project: Project | null; onClose: () => void }> =
                 </p>
                 <h3 id="project-title" className="jp-display font-bold leading-snug" style={{ fontSize: 'clamp(1.375rem, 3vw, 1.75rem)', color: T.ink }}>{project.title}</h3>
                 <p className="type-body" style={{ color: T.body }}>{project.summary}</p>
-              </motion.header>
+              </header>
 
-              <motion.section
+              <section
                 className="py-5 px-5 rounded-r-[5px]" style={{ borderLeft: `3px solid ${T.accent}`, background: 'var(--color-accent-subtle)' }}
-                initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.25, duration: 0.5, ease: EASE }}
               >
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
                   <span className="text-sm font-bold" style={{ color: T.accent }}>担当範囲　{SCOPE_LABEL[project.scope].jp}</span>
@@ -1061,40 +900,32 @@ const ProjectModal: React.FC<{ project: Project | null; onClose: () => void }> =
                 </div>
                 <p className="text-[15px] leading-[1.7]" style={{ color: T.ink }}>{project.scopeNote}</p>
                 <p className="type-caption mt-2" style={{ color: T.body }}>{project.role}</p>
-              </motion.section>
+              </section>
 
               {project.workflow && (
                 <section>
-                  <motion.h4
-                    className="text-sm font-bold mb-3" style={{ color: T.ink }}
-                    initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}
-                  >
+                  <h4 className="text-sm font-bold mb-3" style={{ color: T.ink }}>
                     仕組みとワークフロー
-                  </motion.h4>
+                  </h4>
                   <WorkflowPipeline steps={project.workflow} />
                 </section>
               )}
 
-              <motion.section
-                initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4, duration: 0.5, ease: EASE }}
-              >
+              <section>
                 <h4 className="text-sm font-bold mb-3" style={{ color: T.ink }}>やったこと</h4>
                 <ul className="space-y-2">
-                  {project.highlights.map((h, i) => (
-                    <motion.li
+                  {project.highlights.map((h) => (
+                    <li
                       key={h} className="flex gap-3 text-[15px] leading-[1.7]" style={{ color: T.body }}
-                      initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.45 + i * 0.09, duration: 0.4, ease: EASE }}
                     >
                       <span className="mt-[11px] shrink-0" style={{ background: T.accent, width: 10, height: 1.5 }} />
                       {h}
-                    </motion.li>
+                    </li>
                   ))}
                 </ul>
-              </motion.section>
+              </section>
 
-              <motion.section
-                initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55, duration: 0.5, ease: EASE }}
-              >
+              <section>
                 <h4 className="text-sm font-bold mb-3" style={{ color: T.ink }}>使った技術</h4>
                 <dl className="grid sm:grid-cols-2 gap-4">
                   {project.stack.map((g) => (
@@ -1104,18 +935,17 @@ const ProjectModal: React.FC<{ project: Project | null; onClose: () => void }> =
                     </div>
                   ))}
                 </dl>
-              </motion.section>
+              </section>
 
               <footer className="flex flex-wrap items-center gap-4 pt-4 border-t" style={{ borderColor: T.lineSoft }}>
                 {project.links.map((l) => (
-                  <motion.a
+                  <a
                     key={l.href} href={l.href} target="_blank" rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-[15px] font-medium detail-link"
                     style={{ color: T.accent }}
-                    whileHover={{ x: 2 }}
                   >
                     {l.label} <ArrowUpRight className="w-3.5 h-3.5" />
-                  </motion.a>
+                  </a>
                 ))}
                 {project.privateNote && (
                   <span className="inline-flex items-center gap-2 type-caption" style={{ color: T.note }}><Lock size={13} /> {project.privateNote}</span>
@@ -1411,7 +1241,7 @@ const Work = () => {
 
           {ordered.length > totalShown && (
             <div className="text-measure flex justify-center">
-              <motion.button
+              <button
                 type="button"
                 onClick={() => {
                   const before = totalShown;
@@ -1426,13 +1256,12 @@ const Work = () => {
                     }
                   });
                 }}
-                className="mt-12 inline-flex items-center gap-2 px-6 rounded-[5px] border text-sm font-medium"
-                style={{ minHeight: 48, borderColor: T.edge, color: T.ink, background: 'transparent' }}
-                whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} transition={SPRING}
+                className="mt-12 inline-flex items-center gap-2 px-6 rounded-[5px] border text-sm font-medium transition-colors hover:border-[var(--color-line-strong)]"
+                style={{ minHeight: 48, borderColor: T.edge, color: T.ink, background: 'transparent', transitionDuration: 'var(--duration-fast)' }}
               >
                 もっと見る（残り {ordered.length - totalShown} 件）
                 <ChevronDown className="w-4 h-4" />
-              </motion.button>
+              </button>
             </div>
           )}
         </div>
@@ -1456,6 +1285,9 @@ const AISection = () => (
             いまは毎日、複数のAIに役割を分けて開発しています。
             新しいモデルやツールが出たら、できるだけその日のうちに公式の情報を読んで試し、社内にも共有しています。
           </p>
+          <p className="type-caption mt-4" style={{ color: T.note }}>
+            生成AIの利用は約3年。10以上のAIサービスを使い分け、AIの動作を確認する自作のフックは75以上。
+          </p>
         </header>
       </Reveal>
 
@@ -1467,14 +1299,10 @@ const AISection = () => (
               {aiTimeline.map((t, i) => {
                 const latest = i === aiTimeline.length - 1;
                 return (
-                  <motion.li
+                  <li
                     key={t.when + t.text} className="relative"
-                    initial={{ opacity: 0, x: -16 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true, margin: '-40px' }}
-                    transition={{ duration: 0.55, delay: i * 0.1, ease: EASE }}
                   >
-                    <motion.span
+                    <span
                       className="absolute rounded-full"
                       style={{
                         left: -6 - 20 - 1,
@@ -1485,13 +1313,12 @@ const AISection = () => (
                         background: latest ? T.accent : T.panel,
                         border: `2px solid ${latest ? T.accent : T.lineStrong}`,
                       }}
-                      initial={{ scale: 0 }} whileInView={{ scale: 1 }} viewport={{ once: true }} transition={{ delay: i * 0.1 + 0.1, ...SPRING }}
                     />
                     <div className="md:grid md:grid-cols-[auto_minmax(0,1fr)] md:gap-x-4 md:items-baseline">
                       <p className="text-sm font-medium numeric" style={{ color: latest ? T.accent : T.note }}>{t.when}</p>
                       <p className="mt-1 md:mt-0 text-base leading-[1.7]" style={{ color: T.body }}>{t.text}</p>
                     </div>
-                  </motion.li>
+                  </li>
                 );
               })}
             </ol>
@@ -1535,32 +1362,26 @@ const AISection = () => (
           <div>
             <Reveal><h3 className="text-xl font-medium mb-4 jp-display" style={{ color: T.ink }}>使い分けているAI</h3></Reveal>
             <ul>
-              {aiServices.map((s, i) => (
-                <motion.li
+              {aiServices.map((s) => (
+                <li
                   key={s.name}
                   className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5 py-3 border-b"
                   style={{ borderColor: T.lineSoft }}
-                  initial={{ opacity: 0 }}
-                  whileInView={{ opacity: 1 }}
-                  viewport={{ once: true, margin: '-20px' }}
-                  transition={{ duration: 0.4, delay: i * 0.05 }}
                 >
                   <span className="text-base font-medium" style={{ color: T.ink }}>{s.name}</span>
                   <span className="type-caption" style={{ color: T.note }}>{s.note}</span>
-                </motion.li>
+                </li>
               ))}
             </ul>
           </div>
 
           <Reveal>
-            <motion.a
+            <a
               href={X_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-between gap-4 rounded-lg border p-5"
-              style={{ borderColor: T.line, background: T.bg }}
-              whileHover={{ borderColor: 'var(--color-line-strong)', y: -2 }}
-              transition={{ duration: 0.2 }}
+              className="flex items-center justify-between gap-4 rounded-lg border p-5 transition-colors hover:border-[var(--color-line-strong)]"
+              style={{ borderColor: T.line, background: T.bg, transitionDuration: 'var(--duration-fast)' }}
             >
               <span className="flex items-center gap-4">
                 <span className="w-10 h-10 rounded-full border flex items-center justify-center shrink-0" style={{ borderColor: T.lineStrong, color: T.ink, background: T.panel }}>
@@ -1572,7 +1393,7 @@ const AISection = () => (
                 </span>
               </span>
               <ArrowUpRight className="w-4 h-4 shrink-0" style={{ color: T.accent }} />
-            </motion.a>
+            </a>
           </Reveal>
         </div>
       </div>
@@ -1633,7 +1454,7 @@ const About = () => (
           <Reveal delay={0.1}>
             <div className="space-y-4">
               <h3 className="text-base font-bold pb-2 border-b" style={{ color: T.ink, borderColor: T.line }}>日本語</h3>
-              <p className="leading-[1.9]" style={{ color: T.body, maxWidth: '40em' }}>
+              <p className="type-body leading-[1.9]" style={{ color: T.body, maxWidth: '40em' }}>
                 AI×エンジニアのオンラインスクールで学び、Web制作の仕事から始めました。いまはWebサービス運営会社に業務委託のAIエンジニアとして所属しています。社内で使うWebアプリや業務を自動化する仕組みを作り、組織への生成AI活用の導入も進めています。AIに任せた部分が本当に正しいかを確かめる仕組みづくりを大切にしています。
               </p>
             </div>
@@ -1738,7 +1559,7 @@ const Contact = () => {
               <textarea id="message" name="message" required rows={6} style={{ ...fieldStyle, minHeight: 160, resize: 'vertical' }} placeholder="ご用件をお聞かせください" />
             </div>
             <div className="flex flex-wrap items-center gap-4 pt-1">
-              <motion.button
+              <button
                 type="submit"
                 disabled={sending}
                 className="inline-flex items-center justify-center px-7 rounded-[5px] text-base font-medium disabled:cursor-not-allowed"
@@ -1747,23 +1568,21 @@ const Contact = () => {
                   background: sending ? 'var(--color-disabled-bg)' : T.primary,
                   color: sending ? 'var(--color-disabled-text)' : T.inverse,
                 }}
-                whileHover={sending ? {} : { scale: 1.03 }} whileTap={sending ? {} : { scale: 0.97 }} transition={SPRING}
               >
                 {sending ? '送信しています…' : 'メッセージを送信'}
-              </motion.button>
+              </button>
               <button type="reset" className="text-sm font-medium px-2 py-2" style={{ color: T.muted, minHeight: 44 }}>
                 入力をクリア
               </button>
             </div>
             {msg && (
-              <motion.p
+              <p
                 aria-live="polite" className="text-[15px] font-medium flex items-center gap-2"
                 style={{ color: msg.type === 'success' ? T.success : T.error }}
-                initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
               >
                 {msg.type === 'success' && <Check size={16} />}
                 {msg.text}
-              </motion.p>
+              </p>
             )}
           </form>
         </Reveal>
@@ -1773,18 +1592,17 @@ const Contact = () => {
             { icon: <XLogo size={15} />, href: X_URL, label: 'X（@Kagura_AL_AI）' },
             { icon: <Github size={15} />, href: GITHUB_URL, label: 'GitHub' },
           ].map((l) => (
-            <motion.a
+            <a
               key={l.href}
               href={l.href}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={l.label}
-              className="flex items-center justify-center rounded-full border"
-              style={{ width: 44, height: 44, borderColor: T.lineStrong, color: T.body, background: 'transparent' }}
-              whileHover={{ scale: 1.1, borderColor: 'var(--color-ink)' }} whileTap={{ scale: 0.92 }} transition={SPRING}
+              className="flex items-center justify-center rounded-full border transition-colors hover:border-[var(--color-ink)]"
+              style={{ width: 44, height: 44, borderColor: T.lineStrong, color: T.body, background: 'transparent', transitionDuration: 'var(--duration-fast)' }}
             >
               {l.icon}
-            </motion.a>
+            </a>
           ))}
           <p className="ml-auto type-caption" style={{ color: T.muted }}>&copy; {new Date().getFullYear()} AL Portfolio</p>
         </div>
@@ -1801,6 +1619,7 @@ const App = () => (
     <main>
       <Hero />
       <Work />
+      <Method />
       <AISection />
       <About />
       <Contact />
