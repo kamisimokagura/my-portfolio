@@ -318,7 +318,7 @@ const Hero = () => (
           <h1 className="type-caption font-medium" style={{ color: T.note }}>
             AL — AI駆動開発のエンジニア
           </h1>
-          <p className="type-body mt-3" style={{ color: T.body, maxWidth: '30em' }}>
+          <p className="type-body mt-3" style={{ color: T.body, maxWidth: '34em' }}>
             Webアプリや業務の自動化を、企画から運用まで担当します。複数のAIに役割を分けて、開発を進めています。
           </p>
         </div>
