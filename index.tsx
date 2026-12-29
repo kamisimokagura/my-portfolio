@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, Github, ChevronDown, X as Close, Lock, Play, Pause, Check, RotateCcw } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { ArrowUpRight, Github, ChevronDown, Lock, Play, Pause, Check, RotateCcw } from 'lucide-react';
 import {
   projects, KIND_LABEL, SCOPE_LABEL, aiTimeline, aiServices, aiPractices,
   type Project, type Kind, type Scope,
@@ -12,6 +12,41 @@ type ContactSubmitMessage = { type: 'success' | 'error'; text: string };
 
 const X_URL = 'https://x.com/Kagura_AL_AI';
 const GITHUB_URL = 'https://github.com/kamisimokagura';
+
+
+// --- the catalogue's pages -------------------------------------------------
+// each work has its own page at /work/{id} — shareable, bookmarkable.
+// the page is a leaf laid over the catalogue: the list stays mounted
+// beneath, so closing the leaf returns the reader to the exact place
+// they were reading. navigation is plain history — back/forward just work.
+
+const parseLeaf = (): string | null => {
+  const m = window.location.pathname.match(/^\/work\/([\w-]+)\/?$/);
+  return m ? m[1] : null;
+};
+
+const navigate = (to: string, leaf = false) => {
+  window.history.pushState(leaf ? { leaf: true } : {}, '', to);
+  window.dispatchEvent(new PopStateEvent('popstate'));
+};
+
+const useLeafRoute = () => {
+  const [leaf, setLeaf] = useState<string | null>(parseLeaf);
+  useEffect(() => {
+    const onPop = () => setLeaf(parseLeaf());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  return leaf;
+};
+
+const leafBack = () => {
+  if (window.history.state?.leaf) window.history.back();
+  else navigate('/');
+};
+
+// plate order is the book's pagination
+const PLATE_ORDER = [...projects].sort((a, b) => a.plate - b.plate);
 
 // ---------------------------------------------------------------------------
 // 深夜の開発図録 第三稿「役をそろえる」— shigure design spec v3
@@ -857,141 +892,241 @@ const ModalMedia: React.FC<{ project: Project }> = ({ project }) => {
   );
 };
 
-const ProjectModal: React.FC<{ project: Project | null; onClose: () => void }> = ({ project, onClose }) => {
+const ProjectLeaf: React.FC<{ project: Project }> = ({ project }) => {
   const panelRef = useRef<HTMLElement>(null);
 
-  // the page behind the dialog becomes inert — focus and pointers stay inside (spec §7.6.3)
-  // declared before the focus trap so its cleanup lifts inert ahead of the focus restore
+  // the catalogue behind the leaf becomes inert — focus and pointers stay on the page
   useEffect(() => {
-    if (!project) return;
-    // the dialog is portalled beside #root — inert only the page root so the
-    // dialog's own links and controls never fall inside the frozen region
     const root = document.getElementById('root');
     if (!root) return;
     const targets = Array.from(root.querySelectorAll<HTMLElement>('nav, main, footer'));
     targets.forEach((t) => t.setAttribute('inert', ''));
     return () => targets.forEach((t) => t.removeAttribute('inert'));
+  }, []);
+
+  // the leaf scrolls internally; the catalogue's scroll is locked in place beneath
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+
+  // the leaf is titled after the work — shared links and tabs read correctly
+  useEffect(() => {
+    const prev = document.title;
+    document.title = `${project.title} — AL`;
+    return () => { document.title = prev; };
   }, [project]);
 
-  useFocusTrap(!!project, panelRef, onClose);
+  useFocusTrap(true, panelRef, leafBack);
+
+  const idx = PLATE_ORDER.findIndex((p) => p.id === project.id);
+  const prevP = idx > 0 ? PLATE_ORDER[idx - 1] : null;
+  const nextP = idx < PLATE_ORDER.length - 1 ? PLATE_ORDER[idx + 1] : null;
+  const openLeaf = (p: Project) => navigate(`/work/${p.id}`, true);
 
   return (
-    <AnimatePresence>
-      {project && (
-        <motion.div
-          className="fixed inset-0 z-[100] flex items-end md:items-center justify-center p-0 md:p-8"
-          style={{ background: T.scrim, backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          transition={{ duration: 0.22 }}
-          onClick={onClose}
+    <div className="leaf-scene">
+      <div className="leaf-scrim" aria-hidden="true" onClick={leafBack} />
+      <div className="leaf-spread">
+        {/* key on the page: turning to the next work re-turns the leaf and resets its scroll */}
+        <article
+          key={project.id}
+          ref={panelRef as React.RefObject<HTMLElement>}
+          role="dialog" aria-modal="true" aria-labelledby="leaf-title"
+          className="leaf-page"
         >
-          <motion.article
-            ref={panelRef as React.RefObject<HTMLElement>}
-            role="dialog" aria-modal="true" aria-labelledby="project-title"
-            className="relative w-full max-h-[94dvh] md:max-h-[90dvh] overflow-y-auto rounded-t-xl md:rounded-xl border"
-            style={{ background: T.panel, borderColor: T.line, maxWidth: 880, boxShadow: '0 32px 90px #000000AA' }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            onClick={(e) => e.stopPropagation()}
+          {/* toolbar — the page's running head */}
+          <div
+            className="sticky top-0 z-20 flex items-center justify-between gap-3 px-4 md:px-8"
+            style={{
+              minHeight: 56,
+              background: 'linear-gradient(180deg, rgba(13,16,23,0.97) 0%, rgba(13,16,23,0.88) 100%)',
+              borderBottom: `1px solid ${T.lineSoft}`,
+              backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+            }}
           >
-            <div className="sticky top-0 z-20 flex justify-end pointer-events-none" style={{ height: 0 }}>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="閉じる"
-                className="pointer-events-auto mt-3 mr-3 rounded-full flex items-center justify-center border transition-colors hover:border-[var(--color-line-strong)]"
-                style={{ width: 44, height: 44, background: 'rgba(11,13,17,0.88)', borderColor: T.line, color: T.body, backdropFilter: 'blur(4px)', transitionDuration: 'var(--duration-fast)' }}
-              >
-                <Close size={18} />
-              </button>
+            <button
+              type="button"
+              onClick={leafBack}
+              className="inline-flex items-center gap-1.5 text-sm font-medium detail-link"
+              style={{ color: T.body, minHeight: 44 }}
+            >
+              <span aria-hidden="true">←</span> 実績にもどる
+            </button>
+            <p className="type-caption numeric hidden sm:block" style={{ color: T.note }}>
+              {plateNo(project.plate)} — 全{PLATE_ORDER.length}図版
+            </p>
+            <div className="flex items-center gap-1">
+              {prevP ? (
+                <button
+                  type="button"
+                  onClick={() => openLeaf(prevP)}
+                  aria-label={`前の図版、${prevP.title}`}
+                  className="inline-flex items-center justify-center rounded detail-link"
+                  style={{ color: T.body, minWidth: 44, minHeight: 44, fontSize: 18 }}
+                >
+                  ‹
+                </button>
+              ) : <span style={{ minWidth: 44 }} />}
+              {nextP ? (
+                <button
+                  type="button"
+                  onClick={() => openLeaf(nextP)}
+                  aria-label={`次の図版、${nextP.title}`}
+                  className="inline-flex items-center justify-center rounded detail-link"
+                  style={{ color: T.body, minWidth: 44, minHeight: 44, fontSize: 18 }}
+                >
+                  ›
+                </button>
+              ) : <span style={{ minWidth: 44 }} />}
             </div>
+          </div>
 
-            {project.video ? (
-              <ModalMedia project={project} />
-            ) : project.image && (
-              <div className="aspect-video w-full overflow-hidden" style={{ background: T.media }}>
-                <img src={project.image} alt={`${project.title}の制作物`} className="w-full h-full object-contain" />
+          <div className="px-4 md:px-8 lg:px-12 pt-8 md:pt-12 pb-10">
+            {/* chapter opening */}
+            <header className="max-w-3xl">
+              <p className="type-caption numeric flex flex-wrap items-center gap-x-3 gap-y-0.5" style={{ color: T.note }}>
+                <span className="font-medium" style={{ color: T.body }}>{plateNo(project.plate)}</span>
+                <span>{KIND_LABEL[project.kind].jp}</span>
+                <span>{project.period}</span>
+                {project.privateNote && (
+                  <span className="inline-flex items-center gap-1"><Lock size={11} aria-hidden="true" /> 画面非公開</span>
+                )}
+              </p>
+              <h3
+                id="leaf-title"
+                className="jp-display font-bold leading-snug mt-4"
+                style={{ fontSize: 'clamp(1.65rem, 4vw, 2.4rem)', color: T.ink, letterSpacing: '0.01em' }}
+              >
+                {project.title}
+              </h3>
+              <p className="mt-5 leading-[1.9]" style={{ color: T.body, fontSize: 'clamp(0.95rem, 1.4vw, 1.05rem)' }}>
+                {project.summary}
+              </p>
+            </header>
+
+            {/* the opening plate — the work's picture, wide as the page allows */}
+            {(project.video || project.image) && (
+              <div className="mt-8 md:mt-10 rounded-md overflow-hidden border" style={{ borderColor: T.lineSoft }}>
+                {project.video ? (
+                  <ModalMedia project={project} />
+                ) : (
+                  <figure className="w-full" style={{ background: T.media }}>
+                    <img src={project.image} alt={`${project.title}の制作物`} className="w-full aspect-video object-contain" />
+                  </figure>
+                )}
               </div>
             )}
 
-            <div className="p-6 md:p-10 space-y-8">
-              <header className="space-y-2.5">
-                <p className="type-caption font-medium flex items-center flex-wrap gap-x-3 gap-y-0.5 numeric" style={{ color: T.note }}>
-                  <span className="font-medium" style={{ color: T.body }}>{plateNo(project.plate)}</span>
-                  <span>{KIND_LABEL[project.kind].jp}</span>
-                  <span>{project.period}</span>
+            {/* scope — what he carried */}
+            <section
+              className="mt-9 md:mt-11 py-5 px-5 rounded-r-[5px]"
+              style={{ borderLeft: `3px solid ${T.accent}`, background: 'var(--color-accent-subtle)' }}
+            >
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
+                <span className="text-sm font-bold" style={{ color: T.accent }}>担当範囲　{SCOPE_LABEL[project.scope].jp}</span>
+                <span className="type-caption" style={{ color: T.body }}>{SCOPE_LABEL[project.scope].hint}</span>
+              </div>
+              <p className="text-[15px] leading-[1.8]" style={{ color: T.ink }}>{project.scopeNote}</p>
+              <p className="type-caption mt-2" style={{ color: T.body }}>{project.role}</p>
+            </section>
+
+            {/* the question the work answers — before the mechanism that answers it */}
+            {project.designQuestion && (
+              <section className="mt-9 md:mt-11 max-w-3xl">
+                <h4 className="text-sm font-bold mb-3" style={{ color: T.note }}>設計上の問い</h4>
+                <p className="jp-display font-medium leading-relaxed" style={{ fontSize: 'clamp(1.05rem, 2vw, 1.3rem)', color: T.ink }}>
+                  {project.designQuestion}
                 </p>
-                <h3 id="project-title" className="jp-display font-bold leading-snug" style={{ fontSize: 'clamp(1.375rem, 3vw, 1.75rem)', color: T.ink }}>{project.title}</h3>
-                <p className="type-body" style={{ color: T.body }}>{project.summary}</p>
-              </header>
-
-              <section
-                className="py-5 px-5 rounded-r-[5px]" style={{ borderLeft: `3px solid ${T.accent}`, background: 'var(--color-accent-subtle)' }}
-              >
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
-                  <span className="text-sm font-bold" style={{ color: T.accent }}>担当範囲　{SCOPE_LABEL[project.scope].jp}</span>
-                  <span className="type-caption" style={{ color: T.body }}>{SCOPE_LABEL[project.scope].hint}</span>
-                </div>
-                <p className="text-[15px] leading-[1.7]" style={{ color: T.ink }}>{project.scopeNote}</p>
-                <p className="type-caption mt-2" style={{ color: T.body }}>{project.role}</p>
               </section>
+            )}
 
-              {project.workflow && (
-                <section>
-                  <h4 className="text-sm font-bold mb-3" style={{ color: T.ink }}>
-                    仕組みとワークフロー
-                  </h4>
-                  <WorkflowPipeline steps={project.workflow} />
-                </section>
-              )}
-
-              <section>
-                <h4 className="text-sm font-bold mb-3" style={{ color: T.ink }}>やったこと</h4>
-                <ul className="space-y-2">
-                  {project.highlights.map((h) => (
-                    <li
-                      key={h} className="flex gap-3 text-[15px] leading-[1.7]" style={{ color: T.body }}
-                    >
-                      <span className="mt-[11px] shrink-0" style={{ background: T.accent, width: 10, height: 1.5 }} />
-                      {h}
-                    </li>
-                  ))}
-                </ul>
+            {project.workflow && (
+              <section className="mt-9 md:mt-11">
+                <h4 className="text-sm font-bold mb-4" style={{ color: T.ink }}>仕組みとワークフロー</h4>
+                <WorkflowPipeline steps={project.workflow} />
               </section>
+            )}
 
-              <section>
-                <h4 className="text-sm font-bold mb-3" style={{ color: T.ink }}>使った技術</h4>
-                <dl className="grid sm:grid-cols-2 gap-4">
-                  {project.stack.map((g) => (
-                    <div key={g.label}>
-                      <dt className="type-caption mb-1.5" style={{ color: T.note }}>{g.label}</dt>
-                      <dd className="text-[15px] leading-[1.8]" style={{ color: T.body }}>{g.items.join('、')}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-
-              <footer className="flex flex-wrap items-center gap-4 pt-4 border-t" style={{ borderColor: T.lineSoft }}>
-                {project.links.map((l) => (
-                  <a
-                    key={l.href} href={l.href} target="_blank" rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[15px] font-medium detail-link"
-                    style={{ color: T.accent }}
-                  >
-                    {l.label} <ArrowUpRight className="w-3.5 h-3.5" />
-                  </a>
+            <section className="mt-9 md:mt-11 max-w-3xl">
+              <h4 className="text-sm font-bold mb-3" style={{ color: T.ink }}>やったこと</h4>
+              <ul className="space-y-3">
+                {project.highlights.map((h) => (
+                  <li key={h} className="flex gap-3 text-[15px] leading-[1.8]" style={{ color: T.body }}>
+                    <span className="mt-[12px] shrink-0" style={{ background: T.accent, width: 10, height: 1.5 }} />
+                    {h}
+                  </li>
                 ))}
-                {project.privateNote && (
-                  <span className="inline-flex items-center gap-2 type-caption" style={{ color: T.note }}><Lock size={13} /> {project.privateNote}</span>
-                )}
-              </footer>
-            </div>
-          </motion.article>
-        </motion.div>
-      )}
-    </AnimatePresence>
+              </ul>
+            </section>
+
+            <section className="mt-9 md:mt-11">
+              <h4 className="text-sm font-bold mb-4" style={{ color: T.ink }}>使った技術</h4>
+              <dl className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {project.stack.map((g) => (
+                  <div key={g.label} className="pt-3 border-t" style={{ borderColor: T.lineSoft }}>
+                    <dt className="type-caption mb-1.5" style={{ color: T.note }}>{g.label}</dt>
+                    <dd className="text-[15px] leading-[1.8]" style={{ color: T.body }}>{g.items.join('、')}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+
+            <footer className="mt-10 flex flex-wrap items-center gap-4 pt-5 border-t" style={{ borderColor: T.lineSoft }}>
+              {project.links.map((l) => (
+                <a
+                  key={l.href} href={l.href} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-[15px] font-medium detail-link"
+                  style={{ color: T.accent, minHeight: 44 }}
+                >
+                  {l.label} <ArrowUpRight className="w-3.5 h-3.5" />
+                </a>
+              ))}
+              {project.privateNote && (
+                <span className="inline-flex items-center gap-2 type-caption" style={{ color: T.note }}><Lock size={13} /> {project.privateNote}</span>
+              )}
+            </footer>
+
+            {/* the next leaf invites the reading onward — colophon of the page */}
+            <nav className="mt-12 md:mt-16 grid sm:grid-cols-2 gap-3" aria-label="ほかの図版">
+              {prevP ? (
+                <button
+                  type="button"
+                  onClick={() => openLeaf(prevP)}
+                  className="text-left px-5 py-4 rounded-md border leaf-nav"
+                  style={{ borderColor: T.lineSoft, background: 'rgba(255,255,255,0.02)' }}
+                >
+                  <span className="type-caption" style={{ color: T.note }}>‹ 前の図版 {plateNo(prevP.plate)}</span>
+                  <span className="block mt-1.5 font-medium leading-snug" style={{ color: T.ink }}>{prevP.title}</span>
+                </button>
+              ) : <span />}
+              {nextP ? (
+                <button
+                  type="button"
+                  onClick={() => openLeaf(nextP)}
+                  className="text-right px-5 py-4 rounded-md border leaf-nav sm:col-start-2"
+                  style={{ borderColor: T.lineSoft, background: 'rgba(255,255,255,0.02)' }}
+                >
+                  <span className="type-caption" style={{ color: T.note }}>次の図版 {plateNo(nextP.plate)} ›</span>
+                  <span className="block mt-1.5 font-medium leading-snug" style={{ color: T.ink }}>{nextP.title}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={leafBack}
+                  className="text-right px-5 py-4 rounded-md border leaf-nav sm:col-start-2"
+                  style={{ borderColor: T.lineSoft, background: 'rgba(255,255,255,0.02)' }}
+                >
+                  <span className="type-caption" style={{ color: T.note }}>最後の図版です</span>
+                  <span className="block mt-1.5 font-medium leading-snug" style={{ color: T.ink }}>実績一覧にもどる →</span>
+                </button>
+              )}
+            </nav>
+          </div>
+        </article>
+      </div>
+    </div>
   );
 };
 
@@ -1003,25 +1138,24 @@ const ProjectModal: React.FC<{ project: Project | null; onClose: () => void }> =
 const FEATURED_ID = 'w-vote';
 const PAIR_IDS = ['w-ai-news', 'p-yggdrasil'];
 
-const Work = () => {
+const Work: React.FC<{ leafOpen: boolean }> = ({ leafOpen }) => {
   const [kind, setKind] = useState<'all' | Kind>('all');
   const [scope, setScope] = useState<'all' | Scope>('all');
   const [visible, setVisible] = useState(9);
-  const [open, setOpen] = useState<Project | null>(null);
   const [allPaused, setAllPaused] = useState(false);
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
+  const openLeafPage = useCallback((p: Project) => navigate(`/work/${p.id}`, true), []);
   const [stoppedIds, setStoppedIds] = useState<ReadonlySet<string>>(new Set());
   const [autoConsumedIds, setAutoConsumedIds] = useState<ReadonlySet<string>>(new Set());
-  const close = useCallback(() => setOpen(null), []);
   const reduceMotion = useReducedMotion();
 
   useEffect(() => setVisible(9), [kind, scope]);
 
-  // opening a detail stills every plate behind it, and closing never resumes them
+  // opening a leaf stills every plate behind it, and closing never resumes them
   useEffect(() => {
-    if (open !== null) setPlayingId(null);
-  }, [open]);
+    if (leafOpen) setPlayingId(null);
+  }, [leafOpen]);
 
   const registry = useMemo<VideoRegistry>(
     () => ({
@@ -1031,14 +1165,14 @@ const Work = () => {
       playingId,
       requestPlay: (id) => setPlayingId(id),
       releasePlay: (id) => setPlayingId((cur) => (cur === id ? null : cur)),
-      modalOpen: open !== null,
+      modalOpen: leafOpen,
       stoppedIds,
       markStopped: (id) => setStoppedIds((s) => new Set(s).add(id)),
       clearStopped: (id) => setStoppedIds((s) => { const n = new Set(s); n.delete(id); return n; }),
       autoConsumedIds,
       consumeAuto: (id) => setAutoConsumedIds((s) => new Set(s).add(id)),
     }),
-    [allPaused, playingId, open, stoppedIds, autoConsumedIds],
+    [allPaused, playingId, leafOpen, stoppedIds, autoConsumedIds],
   );
 
   const filtered = useMemo(
@@ -1227,7 +1361,7 @@ const Work = () => {
             <>
               {/* one large plate */}
               <div className="text-measure">
-                <LargePlate project={featured} onOpen={setOpen} />
+                <LargePlate project={featured} onOpen={openLeafPage} />
               </div>
 
               {/* the complementary pair */}
@@ -1239,7 +1373,7 @@ const Work = () => {
                 >
                   {pair.map((p) => (
                     <li key={p.id}>
-                      <PairPlate project={p} onOpen={setOpen} />
+                      <PairPlate project={p} onOpen={openLeafPage} />
                     </li>
                   ))}
                 </ul>
@@ -1255,7 +1389,7 @@ const Work = () => {
                 >
                   {smallVisible.map((p) => (
                     <li key={p.id}>
-                      <SmallPlate project={p} onOpen={setOpen} />
+                      <SmallPlate project={p} onOpen={openLeafPage} />
                     </li>
                   ))}
                 </ul>
@@ -1268,7 +1402,7 @@ const Work = () => {
             <ul className="grid gap-x-6 gap-y-10 md:gap-y-12 sm:grid-cols-2 lg:grid-cols-3 list-none p-0">
               {smallVisible.map((p) => (
                 <li key={p.id}>
-                  <SmallPlate project={p} onOpen={setOpen} />
+                  <SmallPlate project={p} onOpen={openLeafPage} />
                 </li>
               ))}
             </ul>
@@ -1301,8 +1435,6 @@ const Work = () => {
             </div>
           )}
         </div>
-
-        {createPortal(<ProjectModal project={open} onClose={close} />, document.body)}
       </section>
     </VideoControlContext.Provider>
   );
@@ -1667,7 +1799,16 @@ const Contact = () => {
   );
 };
 
-const App = () => (
+const App = () => {
+  const leafId = useLeafRoute();
+  const leafProject = leafId ? projects.find((p) => p.id === leafId) ?? null : null;
+
+  // an unknown page address folds back to the catalogue
+  useEffect(() => {
+    if (leafId && !leafProject) navigate('/');
+  }, [leafId, leafProject]);
+
+  return (
   <div className="min-h-screen" style={{ color: T.body }}>
     {/* the sky is the ground of the whole site — fixed, always present,
         breathing through every translucent section */}
@@ -1687,12 +1828,14 @@ const App = () => (
     <Nav />
     <main>
       <Hero />
-      <Work />
+      <Work leafOpen={leafProject !== null} />
       <AISection />
       <About />
       <Contact />
     </main>
+    {leafProject && createPortal(<ProjectLeaf key={leafProject.id} project={leafProject} />, document.body)}
   </div>
-);
+  );
+};
 
 createRoot(document.getElementById('root')!).render(<App />);

@@ -176,8 +176,76 @@
         0%, 100% { opacity: 0.1; transform: scale(0.75); }
         50%      { opacity: 0.85; transform: scale(1.1); }
       }
-        background: linear-gradient(180deg, rgba(11,13,17,0.96) 0%, rgba(6,8,12,0.72) 30%, rgba(4,6,10,0.86) 100%);
+      /* ---------------------------------------------------------------
+         the leaf — a work's own page in the catalogue. opening a plate
+         turns to its page: the sheet swings down around the left spine
+         and lies flat over the sky. turning onward to the next work
+         re-turns the leaf. reduced motion: a plain fade, no spin.
+      --------------------------------------------------------------- */
+      .leaf-scene {
+        position: fixed; inset: 0; z-index: 100;
+        overflow: hidden;
       }
+      .leaf-spread {
+        position: absolute; inset: 0;
+        display: flex; justify-content: center;
+        perspective: 2400px; perspective-origin: 24% 50%;
+      }
+      .leaf-page {
+        position: relative; width: 100%; height: 100%;
+        overflow-y: auto; overscroll-behavior: contain;
+        background: linear-gradient(168deg, #10141b 0%, #0d1017 34%, #0c0f15 100%);
+        box-shadow: 0 0 120px rgba(0,0,0,0.8);
+        transform-origin: left center;
+        animation: leaf-turn-in 0.78s cubic-bezier(0.3, 0.75, 0.25, 1) both;
+        will-change: transform;
+      }
+      @media (min-width: 900px) {
+        .leaf-page {
+          width: min(1120px, calc(100% - 96px));
+          margin: 28px 0;
+          height: calc(100% - 56px);
+          border-radius: 3px 10px 10px 3px;
+          border: 1px solid rgba(120,140,170,0.14);
+          border-left: 3px solid rgba(120,140,170,0.2);
+        }
+      }
+      @keyframes leaf-turn-in {
+        0%   { transform: rotateY(-68deg); opacity: 0.35; filter: brightness(0.5); }
+        55%  { opacity: 1; filter: brightness(0.9); }
+        100% { transform: rotateY(0deg); opacity: 1; filter: brightness(1); }
+      }
+      .leaf-page.leaf-closing {
+        animation: leaf-turn-out 0.42s cubic-bezier(0.5, 0, 0.75, 0.4) both;
+      }
+      @keyframes leaf-turn-out {
+        from { transform: rotateY(0deg); opacity: 1; }
+        to   { transform: rotateY(-60deg); opacity: 0; filter: brightness(0.5); }
+      }
+      /* the turning leaf casts a moving shadow sheen */
+      .leaf-page::before {
+        content: ''; position: absolute; inset: 0; z-index: 30; pointer-events: none;
+        background: linear-gradient(100deg, rgba(0,0,0,0.5) 0%, transparent 26%);
+        animation: leaf-sheen 0.78s cubic-bezier(0.3, 0.75, 0.25, 1) both;
+      }
+      @keyframes leaf-sheen {
+        0%   { opacity: 1; }
+        100% { opacity: 0; }
+      }
+      .leaf-scrim {
+        position: absolute; inset: 0;
+        background: rgba(4,6,10,0.55);
+        backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+        animation: leaf-scrim-in 0.5s ease both;
+      }
+      @keyframes leaf-scrim-in { from { opacity: 0; } to { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        .leaf-page { animation: leaf-fade-in 0.01s linear both !important; transform: none !important; }
+        .leaf-page.leaf-closing { animation: leaf-fade-in 0.01s linear both !important; }
+        .leaf-page::before, .leaf-scrim { animation-duration: 0.01s !important; }
+      }
+      @keyframes leaf-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
       /* plate media breathes on hover — interactive life, not performance */
       .plate-media-frame img, .plate-media-frame video { transition: transform 0.9s cubic-bezier(0.2, 0, 0, 1); }
       .plate-hoverable:hover .plate-media-frame img,
