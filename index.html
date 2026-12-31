@@ -182,54 +182,114 @@
          and lies flat over the sky. turning onward to the next work
          re-turns the leaf. reduced motion: a plain fade, no spin.
       --------------------------------------------------------------- */
+      /* the leaf — a page of the book, turning on its spine (the left edge) */
       .leaf-scene {
         position: fixed; inset: 0; z-index: 100;
         overflow: hidden;
       }
       .leaf-spread {
         position: absolute; inset: 0;
-        display: flex; justify-content: center;
-        perspective: 2400px; perspective-origin: 24% 50%;
+        perspective: 2600px; perspective-origin: 22% 50%;
       }
       .leaf-page {
-        position: relative; width: 100%; height: 100%;
+        position: absolute; top: 0; bottom: 0; left: 0; right: 0;
+        margin-inline: auto;
+        width: 100%;
         overflow-y: auto; overscroll-behavior: contain;
         background: linear-gradient(168deg, #10141b 0%, #0d1017 34%, #0c0f15 100%);
         box-shadow: 0 0 120px rgba(0,0,0,0.8);
         transform-origin: left center;
-        animation: leaf-turn-in 0.78s cubic-bezier(0.3, 0.75, 0.25, 1) both;
+        backface-visibility: hidden;
+        animation: leaf-in-fwd 1.05s cubic-bezier(0.32, 0.06, 0.22, 1) both;
         will-change: transform;
       }
       @media (min-width: 900px) {
         .leaf-page {
+          top: 28px; bottom: 28px;
           width: min(1120px, calc(100% - 96px));
-          margin: 28px 0;
-          height: calc(100% - 56px);
           border-radius: 3px 10px 10px 3px;
           border: 1px solid rgba(120,140,170,0.14);
           border-left: 3px solid rgba(120,140,170,0.2);
         }
       }
-      @keyframes leaf-turn-in {
-        0%   { transform: rotateY(-68deg); opacity: 0.35; filter: brightness(0.5); }
-        55%  { opacity: 1; filter: brightness(0.9); }
-        100% { transform: rotateY(0deg); opacity: 1; filter: brightness(1); }
+      /* direction of travel — forward turns deeper into the book, back returns */
+      .leaf-page.leaf-in-back { animation-name: leaf-in-back; }
+      .leaf-page.leaf-with-ghost { animation-delay: 0.13s; }
+      /* the outgoing page lifts and turns away above the incoming one */
+      .leaf-page.leaf-ghost {
+        z-index: 2; pointer-events: none; overflow: hidden;
+        animation: leaf-out-fwd 0.62s cubic-bezier(0.5, 0.05, 0.75, 0.35) both;
       }
-      .leaf-page.leaf-closing {
-        animation: leaf-turn-out 0.42s cubic-bezier(0.5, 0, 0.75, 0.4) both;
+      .leaf-page.leaf-ghost.leaf-out-back { animation-name: leaf-out-back; }
+      /* closing the leaf — the page lifts off toward the spine */
+      .leaf-page.leaf-departing {
+        pointer-events: none;
+        animation: leaf-out-fwd 0.48s cubic-bezier(0.5, 0.05, 0.75, 0.35) both;
       }
-      @keyframes leaf-turn-out {
-        from { transform: rotateY(0deg); opacity: 1; }
-        to   { transform: rotateY(-60deg); opacity: 0; filter: brightness(0.5); }
+      /* the swing — long in the visible middle of the turn, settling gently */
+      @keyframes leaf-in-fwd {
+        0%   { transform: rotateY(-102deg); opacity: 0.45; filter: brightness(0.45); }
+        30%  { transform: rotateY(-64deg);  opacity: 0.9;  filter: brightness(0.72); }
+        55%  { transform: rotateY(-30deg);  opacity: 1;    filter: brightness(0.92); }
+        78%  { transform: rotateY(-9deg);   opacity: 1;    filter: brightness(1); }
+        92%  { transform: rotateY(-1.5deg); }
+        100% { transform: rotateY(0deg);    opacity: 1;    filter: brightness(1); }
       }
-      /* the turning leaf casts a moving shadow sheen */
+      @keyframes leaf-in-back {
+        0%   { transform: rotateY(96deg);  opacity: 0.45; filter: brightness(0.45); }
+        30%  { transform: rotateY(60deg);  opacity: 0.9;  filter: brightness(0.72); }
+        55%  { transform: rotateY(28deg);  opacity: 1;    filter: brightness(0.92); }
+        78%  { transform: rotateY(8deg);   opacity: 1;    filter: brightness(1); }
+        92%  { transform: rotateY(1.5deg); }
+        100% { transform: rotateY(0deg);   opacity: 1;    filter: brightness(1); }
+      }
+      @keyframes leaf-out-fwd {
+        0%   { transform: rotateY(0deg);    opacity: 1;    filter: brightness(1); }
+        35%  { transform: rotateY(-34deg);  opacity: 1;    filter: brightness(0.88); }
+        70%  { transform: rotateY(-76deg);  opacity: 0.5;  filter: brightness(0.6); }
+        100% { transform: rotateY(-102deg); opacity: 0;    filter: brightness(0.4); }
+      }
+      @keyframes leaf-out-back {
+        0%   { transform: rotateY(0deg);   opacity: 1;    filter: brightness(1); }
+        35%  { transform: rotateY(32deg);  opacity: 1;    filter: brightness(0.88); }
+        70%  { transform: rotateY(72deg);  opacity: 0.5;  filter: brightness(0.6); }
+        100% { transform: rotateY(96deg);  opacity: 0;    filter: brightness(0.4); }
+      }
+      /* shading sweeps across the paper as it turns — light on curving paper */
       .leaf-page::before {
         content: ''; position: absolute; inset: 0; z-index: 30; pointer-events: none;
-        background: linear-gradient(100deg, rgba(0,0,0,0.5) 0%, transparent 26%);
-        animation: leaf-sheen 0.78s cubic-bezier(0.3, 0.75, 0.25, 1) both;
+        background: linear-gradient(97deg, rgba(2,4,8,0.66) 0%, rgba(2,4,8,0.25) 30%, transparent 55%);
+        animation: leaf-shade-in 1.05s cubic-bezier(0.32, 0.06, 0.22, 1) both;
       }
-      @keyframes leaf-sheen {
+      @keyframes leaf-shade-in {
         0%   { opacity: 1; }
+        60%  { opacity: 0.35; }
+        100% { opacity: 0; }
+      }
+      .leaf-page.leaf-ghost::before, .leaf-page.leaf-departing::before {
+        animation: leaf-shade-out 0.62s cubic-bezier(0.5, 0.05, 0.75, 0.35) both;
+      }
+      @keyframes leaf-shade-out {
+        0%   { opacity: 0; }
+        100% { opacity: 0.9; }
+      }
+      /* the paper's edge catches the light while the page is in the air */
+      .leaf-page::after {
+        content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 4px; z-index: 31; pointer-events: none;
+        background: linear-gradient(90deg, transparent, rgba(190,205,235,0.5));
+        animation: leaf-edge-in 1.05s cubic-bezier(0.32, 0.06, 0.22, 1) both;
+      }
+      @keyframes leaf-edge-in {
+        0%   { opacity: 1; }
+        70%  { opacity: 0.6; }
+        100% { opacity: 0; }
+      }
+      .leaf-page.leaf-ghost::after, .leaf-page.leaf-departing::after {
+        animation: leaf-edge-out 0.62s cubic-bezier(0.5, 0.05, 0.75, 0.35) both;
+      }
+      @keyframes leaf-edge-out {
+        0%   { opacity: 0; }
+        40%  { opacity: 1; }
         100% { opacity: 0; }
       }
       .leaf-scrim {
@@ -241,8 +301,8 @@
       @keyframes leaf-scrim-in { from { opacity: 0; } to { opacity: 1; } }
       @media (prefers-reduced-motion: reduce) {
         .leaf-page { animation: leaf-fade-in 0.01s linear both !important; transform: none !important; }
-        .leaf-page.leaf-closing { animation: leaf-fade-in 0.01s linear both !important; }
-        .leaf-page::before, .leaf-scrim { animation-duration: 0.01s !important; }
+        .leaf-page.leaf-ghost { display: none !important; }
+        .leaf-page::before, .leaf-page::after, .leaf-scrim { animation-duration: 0.01s !important; }
       }
       @keyframes leaf-fade-in { from { opacity: 0; } to { opacity: 1; } }
 

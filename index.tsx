@@ -40,11 +40,6 @@ const useLeafRoute = () => {
   return leaf;
 };
 
-const leafBack = () => {
-  if (window.history.state?.leaf) window.history.back();
-  else navigate('/');
-};
-
 // plate order is the book's pagination
 const PLATE_ORDER = [...projects].sort((a, b) => a.plate - b.plate);
 
@@ -892,51 +887,20 @@ const ModalMedia: React.FC<{ project: Project }> = ({ project }) => {
   );
 };
 
-const ProjectLeaf: React.FC<{ project: Project }> = ({ project }) => {
-  const panelRef = useRef<HTMLElement>(null);
-
-  // the catalogue behind the leaf becomes inert — focus and pointers stay on the page
-  useEffect(() => {
-    const root = document.getElementById('root');
-    if (!root) return;
-    const targets = Array.from(root.querySelectorAll<HTMLElement>('nav, main, footer'));
-    targets.forEach((t) => t.setAttribute('inert', ''));
-    return () => targets.forEach((t) => t.removeAttribute('inert'));
-  }, []);
-
-  // the leaf scrolls internally; the catalogue's scroll is locked in place beneath
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
-  }, []);
-
-  // the leaf is titled after the work — shared links and tabs read correctly
-  useEffect(() => {
-    const prev = document.title;
-    document.title = `${project.title} — AL`;
-    return () => { document.title = prev; };
-  }, [project]);
-
-  useFocusTrap(true, panelRef, leafBack);
-
+// the leaf — a page of the book. the overlay survives page-to-page navigation
+// so the outgoing page can turn away while the incoming one turns in behind it.
+const LeafBody: React.FC<{
+  project: Project;
+  titleId?: string;
+  closeLeaf: () => void;
+  openLeaf: (p: Project) => void;
+}> = ({ project, titleId, closeLeaf, openLeaf }) => {
   const idx = PLATE_ORDER.findIndex((p) => p.id === project.id);
   const prevP = idx > 0 ? PLATE_ORDER[idx - 1] : null;
   const nextP = idx < PLATE_ORDER.length - 1 ? PLATE_ORDER[idx + 1] : null;
-  const openLeaf = (p: Project) => navigate(`/work/${p.id}`, true);
-
   return (
-    <div className="leaf-scene">
-      <div className="leaf-scrim" aria-hidden="true" onClick={leafBack} />
-      <div className="leaf-spread">
-        {/* key on the page: turning to the next work re-turns the leaf and resets its scroll */}
-        <article
-          key={project.id}
-          ref={panelRef as React.RefObject<HTMLElement>}
-          role="dialog" aria-modal="true" aria-labelledby="leaf-title"
-          className="leaf-page"
-        >
-          {/* toolbar — the page's running head */}
+    <>
+                {/* toolbar — the page's running head */}
           <div
             className="sticky top-0 z-20 flex items-center justify-between gap-3 px-4 md:px-8"
             style={{
@@ -948,7 +912,7 @@ const ProjectLeaf: React.FC<{ project: Project }> = ({ project }) => {
           >
             <button
               type="button"
-              onClick={leafBack}
+              onClick={closeLeaf}
               className="inline-flex items-center gap-1.5 text-sm font-medium detail-link"
               style={{ color: T.body, minHeight: 44 }}
             >
@@ -995,7 +959,7 @@ const ProjectLeaf: React.FC<{ project: Project }> = ({ project }) => {
                 )}
               </p>
               <h3
-                id="leaf-title"
+                id={titleId}
                 className="jp-display font-bold leading-snug mt-4"
                 style={{ fontSize: 'clamp(1.65rem, 4vw, 2.4rem)', color: T.ink, letterSpacing: '0.01em' }}
               >
@@ -1114,7 +1078,7 @@ const ProjectLeaf: React.FC<{ project: Project }> = ({ project }) => {
               ) : (
                 <button
                   type="button"
-                  onClick={leafBack}
+                  onClick={closeLeaf}
                   className="text-right px-5 py-4 rounded-md border leaf-nav sm:col-start-2"
                   style={{ borderColor: T.lineSoft, background: 'rgba(255,255,255,0.02)' }}
                 >
@@ -1124,6 +1088,112 @@ const ProjectLeaf: React.FC<{ project: Project }> = ({ project }) => {
               )}
             </nav>
           </div>
+    </>
+  );
+};
+
+const LeafOverlay: React.FC<{ project: Project }> = ({ project }) => {
+  const panelRef = useRef<HTMLElement>(null);
+  const lastIdRef = useRef<string | null>(null);
+  const scrollMemory = useRef(0);
+  const [ghost, setGhost] = useState<Project | null>(null);
+  const [departing, setDeparting] = useState(false);
+
+  // the catalogue behind the leaf becomes inert — focus and pointers stay on the page
+  useEffect(() => {
+    const root = document.getElementById('root');
+    if (!root) return;
+    const targets = Array.from(root.querySelectorAll<HTMLElement>('nav, main, footer'));
+    targets.forEach((t) => t.setAttribute('inert', ''));
+    return () => targets.forEach((t) => t.removeAttribute('inert'));
+  }, []);
+
+  // the leaf scrolls internally; the catalogue's scroll is locked in place beneath
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+
+  // the leaf is titled after the work — shared links and tabs read correctly
+  useEffect(() => {
+    const prev = document.title;
+    document.title = `${project.title} — AL`;
+    return () => { document.title = prev; };
+  }, [project]);
+
+  // the turn direction is decided by the book's pagination, not the browser's.
+  // state adjusted during render — stable across the ghost's re-renders
+  const [navDir, setNavDir] = useState<{ id: string; dir: 'fwd' | 'back' }>({ id: project.id, dir: 'fwd' });
+  if (navDir.id !== project.id) {
+    const from = PLATE_ORDER.findIndex((p) => p.id === navDir.id);
+    const to = PLATE_ORDER.findIndex((p) => p.id === project.id);
+    setNavDir({ id: project.id, dir: from >= 0 && to >= 0 && to < from ? 'back' : 'fwd' });
+  }
+  const dir = navDir.dir;
+
+  // when the page changes, the previous one stays mounted a moment — turning away
+  useEffect(() => {
+    const prev = lastIdRef.current;
+    lastIdRef.current = project.id;
+    if (!prev || prev === project.id) return;
+    const old = projects.find((p) => p.id === prev);
+    if (!old) return;
+    setGhost(old);
+    const t = window.setTimeout(() => setGhost(null), 1150);
+    return () => window.clearTimeout(t);
+  }, [project.id]);
+
+  // whether this leaf session opened from inside the site — captured at mount,
+  // before page turns replace the history state
+  const fromCatalogue = useRef(!!window.history.state?.leaf).current;
+  const departingRef = useRef(false);
+
+  // closing is a turn too — the page lifts off before the route changes
+  const closeLeaf = useCallback(() => {
+    if (departingRef.current) return;
+    departingRef.current = true;
+    setDeparting(true);
+    const rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.setTimeout(() => {
+      if (fromCatalogue) window.history.back();
+      else navigate('/');
+    }, rm ? 0 : 470);
+  }, [fromCatalogue]);
+
+  useFocusTrap(true, panelRef, closeLeaf);
+
+  const openLeaf = (p: Project) => {
+    scrollMemory.current = panelRef.current?.scrollTop ?? 0;
+    // turning pages replaces the entry — the leaf stays one step deep,
+    // so closing always lands back on the catalogue
+    window.history.replaceState({ leaf: true }, '', `/work/${p.id}`);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  };
+
+  return (
+    <div className="leaf-scene">
+      <div className="leaf-scrim" aria-hidden="true" onClick={closeLeaf} />
+      <div className="leaf-spread">
+        {/* the outgoing page turns away above the incoming one */}
+        {ghost && (
+          <article
+            key={ghost.id}
+            aria-hidden="true"
+            ref={(el) => { if (el) el.scrollTop = scrollMemory.current; }}
+            className={`leaf-page leaf-ghost leaf-out-${dir}`}
+          >
+            <LeafBody project={ghost} closeLeaf={closeLeaf} openLeaf={openLeaf} />
+          </article>
+        )}
+        {/* key on the page: turning to the next work re-turns the leaf and resets its scroll */}
+        <article
+          key={project.id}
+          ref={panelRef as React.RefObject<HTMLElement>}
+          role="dialog" aria-modal="true" aria-labelledby="leaf-title"
+          className={`leaf-page leaf-in-${dir}${ghost ? ' leaf-with-ghost' : ''}${departing ? ' leaf-departing' : ''}`}
+        >
+          <LeafBody project={project} titleId="leaf-title" closeLeaf={closeLeaf} openLeaf={openLeaf} />
         </article>
       </div>
     </div>
@@ -1833,7 +1903,7 @@ const App = () => {
       <About />
       <Contact />
     </main>
-    {leafProject && createPortal(<ProjectLeaf key={leafProject.id} project={leafProject} />, document.body)}
+    {leafProject && createPortal(<LeafOverlay project={leafProject} />, document.body)}
   </div>
   );
 };
