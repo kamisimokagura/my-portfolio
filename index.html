@@ -169,14 +169,13 @@
         background: var(--night-deep);
       }
       .world-sky-img {
-        position: absolute; inset: -5%;
-        background-image: var(--sky-img);
-        background-size: cover; background-position: center 42%;
-        animation: sky-drift 120s ease-in-out infinite alternate;
-        will-change: transform;
-        /* through paper the sky is atmosphere, not specks — soften the
-           bright stars into gentle mottling so the sheet stays clean */
-        filter: blur(3px) brightness(0.45) saturate(1.3);
+        position: absolute; inset: 0;
+        /* the nebula's stars are contrast, and any contrast shows through
+           translucent paper as white blobs — even brightness-crushed, since
+           multiplication preserves ratios. so the sheet floats over flat
+           night depth; stars live only where the sky is direct (cover,
+           night bands) */
+        background: linear-gradient(180deg, #0b1526 0%, #101d33 40%, #0a1220 100%);
       }
       .world-sky-veil {
         position: absolute; inset: 0;
@@ -566,15 +565,19 @@
         }
         function checkVersion() {
           var cur = currentHash();
-          if (!cur) return;
           fetch('/', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (html) {
             var m = html.match(/index-([A-Za-z0-9_-]+)\.js/);
-            if (m && m[1] !== cur) location.reload();
+            if (cur && m && m[1] !== cur) { location.reload(); return; }
+            var h = 0;
+            for (var i = 0; i < html.length; i++) { h = (h * 31 + html.charCodeAt(i)) | 0; }
+            if (typeof window.__htmlBase === 'undefined') { window.__htmlBase = h; return; }
+            if (h !== window.__htmlBase) location.reload();
           }).catch(function () {});
         }
         document.addEventListener('visibilitychange', function () {
           if (!document.hidden) checkVersion();
         });
+        checkVersion();
         setInterval(checkVersion, 60000);
       })();
     </script>
