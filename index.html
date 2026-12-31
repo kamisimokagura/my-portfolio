@@ -46,11 +46,16 @@
         /* type */
         --font-serif: 'Noto Serif JP', 'YuMincho', 'Yu Mincho', 'Hiragino Mincho ProN', serif;
         --font-sans:  'IBM Plex Sans JP', 'IBM Plex Sans', 'Hiragino Kaku Gothic ProN', sans-serif;
-        /* measure */
+        /* measure — the canvas is the content box itself:
+           centered margins are the gutter, never added twice */
         --canvas: 1216px;
-        --gutter: 24px;
+        --gutter: 20px;
       }
-      @media (min-width: 1100px) { :root { --gutter: 112px; } }
+      @media (min-width: 480px) { :root { --gutter: 24px; } }
+      .canvas {
+        width: min(var(--canvas), calc(100% - var(--gutter) * 2));
+        margin-inline: auto;
+      }
 
       html { scroll-behavior: smooth; }
       @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
@@ -136,6 +141,15 @@
         background:
           linear-gradient(90deg, rgba(11,21,36,0) 0%, rgba(11,21,36,0) 30%, rgba(11,21,36,0.88) 58%, rgba(11,21,36,0.92) 100%),
           linear-gradient(180deg, rgba(11,21,36,0.55) 0%, rgba(11,21,36,0.18) 40%, rgba(11,21,36,0.35) 100%);
+      }
+      /* narrow widths: the reading column spans the full width, so the night
+         must deepen everywhere the text goes — the sky stays visible above
+         and below the words, not behind them */
+      @media (max-width: 1099px) {
+        .cover-veil {
+          background:
+            linear-gradient(180deg, rgba(11,21,36,0.62) 0%, rgba(11,21,36,0.45) 34%, rgba(11,21,36,0.68) 78%, rgba(11,21,36,0.5) 100%);
+        }
       }
       .star-twinkle {
         position: absolute; border-radius: 9999px; pointer-events: none;

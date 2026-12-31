@@ -132,8 +132,8 @@ const Nav = () => {
   return (
     <nav className="site-nav" data-surface={surface} aria-label="サイト内の移動">
       <div
-        className="mx-auto flex items-center gap-5 md:gap-7 overflow-x-auto"
-        style={{ maxWidth: 'var(--canvas)', padding: '0 var(--gutter)', height: 56 }}
+        className="canvas flex items-center gap-5 md:gap-7 overflow-x-auto"
+        style={{ height: 56 }}
       >
         <a
           href="#intro"
@@ -183,23 +183,22 @@ const Cover = () => (
       />
     ))}
     <div
-      className="relative mx-auto"
-      style={{ maxWidth: 'var(--canvas)', padding: '0 var(--gutter)' }}
+      className="canvas relative"
     >
       {/* the reading column begins on the book's axis — aligned with the
           stage inside (spec v5 §一冊を通す版面) */}
-      <div className="lg:pl-[calc(384px+48px)]" style={{ paddingTop: 120, paddingBottom: 84 }}>
+      <div className="lg:pl-[calc(384px+48px)]" style={{ paddingTop: 80, paddingBottom: 24 }}>
         <h1 className="t-cover-title" style={{ color: 'var(--paper)' }}>
           深夜の開発図録
         </h1>
         <p className="t-signature mt-6" style={{ color: 'var(--paper)' }}>
           AL　—　AI駆動開発のエンジニア
         </p>
-        <p className="t-body measure mt-4" style={{ color: 'rgba(247,243,233,0.86)' }}>
+        <p className="t-body measure mt-3" style={{ color: 'rgba(247,243,233,0.86)' }}>
           Webアプリと業務の自動化を、企画から運用まで担当しています。
           複数のAIに役割を分けて、開発を進めています。
         </p>
-        <div className="flex flex-wrap items-center gap-4 mt-9">
+        <div className="flex flex-wrap items-center gap-4 mt-5">
           <a href="#work" onClick={scrollToId('work')} className="btn-primary" style={{ textDecoration: 'none' }}>
             実績を見る
           </a>
@@ -592,8 +591,8 @@ const Work: React.FC<{ leafOpen: boolean }> = ({ leafOpen }) => {
 
   return (
     <VideoControlContext.Provider value={registry}>
-      <section id="work" className="paper" style={{ padding: '72px 0 96px' }}>
-        <div className="mx-auto" style={{ maxWidth: 'var(--canvas)', padding: '0 var(--gutter)' }}>
+      <section id="work" className="paper" style={{ padding: '28px 0 96px' }}>
+        <div className="canvas">
           {/* the chapter opening */}
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <h2 className="t-section">実績</h2>
@@ -605,7 +604,7 @@ const Work: React.FC<{ leafOpen: boolean }> = ({ leafOpen }) => {
             業務は匿名で掲載。映像はすべてイメージです。
           </p>
 
-          <div className="flex flex-col lg:grid lg:grid-cols-[384px_minmax(0,1fr)] lg:gap-12 mt-8">
+          <div className="flex flex-col lg:grid lg:grid-cols-[384px_minmax(0,1fr)] lg:gap-12 mt-4">
             {/* ------- the index column ------- */}
             <div className="order-2 lg:order-1 mt-10 lg:mt-0">
               {/* search — always present */}
@@ -944,7 +943,7 @@ const LeafBody: React.FC<{
         <div className="mt-10 lg:mt-12 lg:col-start-1 lg:row-start-2">
           {project.designQuestion && (
             <div className="question-block">
-              <p className="t-note font-semibold mb-2" style={{ color: 'var(--bengara)' }}>設計上の問い</p>
+              <p className="t-note font-semibold mb-5" style={{ color: 'var(--bengara)' }}>設計上の問い</p>
               <p className="t-question" style={{ color: 'var(--ink)' }}>{project.designQuestion}</p>
             </div>
           )}
@@ -1248,7 +1247,7 @@ const LeafOverlay: React.FC<{ project: Project }> = ({ project }) => {
 
 const AISection = () => (
   <section id="ai" className="paper" style={{ padding: '96px 0', borderTop: '1px solid var(--line-print)' }}>
-    <div className="mx-auto" style={{ maxWidth: 'var(--canvas)', padding: '0 var(--gutter)' }}>
+    <div className="canvas">
       <div className="lg:grid lg:grid-cols-[384px_minmax(0,1fr)] lg:gap-12">
         <div>
           <h2 className="t-section">AIとの歩み</h2>
@@ -1383,7 +1382,7 @@ const SKILL_GROUPS: [string, string][] = [
 
 const About = () => (
   <section id="about" className="paper" style={{ padding: '96px 0', borderTop: '1px solid var(--line-print)' }}>
-    <div className="mx-auto" style={{ maxWidth: 'var(--canvas)', padding: '0 var(--gutter)' }}>
+    <div className="canvas">
       <div className="lg:grid lg:grid-cols-[384px_minmax(0,1fr)] lg:gap-12">
         <div>
           <h2 className="t-section">私について</h2>
@@ -1472,7 +1471,7 @@ const Contact = () => {
 
   return (
     <section id="contact" className="paper" style={{ padding: '96px 0 112px', borderTop: '1px solid var(--line-print)' }}>
-      <div className="mx-auto" style={{ maxWidth: 'var(--canvas)', padding: '0 var(--gutter)' }}>
+      <div className="canvas">
         <div className="lg:grid lg:grid-cols-[384px_minmax(0,1fr)] lg:gap-12">
           <div>
             <h2 className="t-section">お問い合わせ</h2>
@@ -1554,8 +1553,8 @@ const BackCover = () => (
       }}
     />
     <div
-      className="relative mx-auto flex flex-wrap items-center gap-x-8 gap-y-3"
-      style={{ maxWidth: 'var(--canvas)', padding: '44px var(--gutter)', minHeight: 128 }}
+      className="canvas relative flex flex-wrap items-center gap-x-8 gap-y-3"
+      style={{ paddingTop: 44, paddingBottom: 44, minHeight: 128 }}
     >
       <span className="font-semibold text-[15px]" style={{ fontFamily: 'var(--font-serif)', color: 'var(--paper)' }}>AL</span>
       <span className="flex items-center gap-3">
