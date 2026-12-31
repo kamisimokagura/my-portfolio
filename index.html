@@ -551,5 +551,32 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/index.tsx"></script>
+    <script>
+      (function () {
+        if (navigator.serviceWorker) {
+          navigator.serviceWorker.getRegistrations().then(function (rs) {
+            rs.forEach(function (r) { r.unregister(); });
+          }).catch(function () {});
+        }
+        function currentHash() {
+          var s = document.querySelector('script[src*="/assets/index-"]');
+          if (!s) return null;
+          var m = s.src.match(/index-([A-Za-z0-9_-]+)\.js/);
+          return m ? m[1] : null;
+        }
+        function checkVersion() {
+          var cur = currentHash();
+          if (!cur) return;
+          fetch('/', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (html) {
+            var m = html.match(/index-([A-Za-z0-9_-]+)\.js/);
+            if (m && m[1] !== cur) location.reload();
+          }).catch(function () {});
+        }
+        document.addEventListener('visibilitychange', function () {
+          if (!document.hidden) checkVersion();
+        });
+        setInterval(checkVersion, 60000);
+      })();
+    </script>
 </body>
 </html>

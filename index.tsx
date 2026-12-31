@@ -1419,7 +1419,7 @@ const About = () => (
     <div className="canvas">
       <h2 className="t-section">私について</h2>
       <p className="t-question measure mt-6" style={{ color: 'var(--ink)', fontSize: 20, lineHeight: '33px' }}>
-        AIに出会って3年。いまはAIとチームを組んで、毎日開発しています。
+        AIに出会って10年。いまはAIとチームを組んで、毎日開発しています。
       </p>
       <div className="lg:grid lg:grid-cols-[384px_minmax(0,1fr)] lg:gap-12 mt-10">
         <div>
