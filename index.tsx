@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -900,54 +900,7 @@ const LeafBody: React.FC<{
   const nextP = idx < PLATE_ORDER.length - 1 ? PLATE_ORDER[idx + 1] : null;
   return (
     <>
-                {/* toolbar — the page's running head */}
-          <div
-            className="sticky top-0 z-20 flex items-center justify-between gap-3 px-4 md:px-8"
-            style={{
-              minHeight: 56,
-              background: 'linear-gradient(180deg, rgba(13,16,23,0.97) 0%, rgba(13,16,23,0.88) 100%)',
-              borderBottom: `1px solid ${T.lineSoft}`,
-              backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
-            }}
-          >
-            <button
-              type="button"
-              onClick={closeLeaf}
-              className="inline-flex items-center gap-1.5 text-sm font-medium detail-link"
-              style={{ color: T.body, minHeight: 44 }}
-            >
-              <span aria-hidden="true">←</span> 実績にもどる
-            </button>
-            <p className="type-caption numeric hidden sm:block" style={{ color: T.note }}>
-              {plateNo(project.plate)} — 全{PLATE_ORDER.length}図版
-            </p>
-            <div className="flex items-center gap-1">
-              {prevP ? (
-                <button
-                  type="button"
-                  onClick={() => openLeaf(prevP)}
-                  aria-label={`前の図版、${prevP.title}`}
-                  className="inline-flex items-center justify-center rounded detail-link"
-                  style={{ color: T.body, minWidth: 44, minHeight: 44, fontSize: 18 }}
-                >
-                  ‹
-                </button>
-              ) : <span style={{ minWidth: 44 }} />}
-              {nextP ? (
-                <button
-                  type="button"
-                  onClick={() => openLeaf(nextP)}
-                  aria-label={`次の図版、${nextP.title}`}
-                  className="inline-flex items-center justify-center rounded detail-link"
-                  style={{ color: T.body, minWidth: 44, minHeight: 44, fontSize: 18 }}
-                >
-                  ›
-                </button>
-              ) : <span style={{ minWidth: 44 }} />}
-            </div>
-          </div>
-
-          <div className="px-4 md:px-8 lg:px-12 pt-8 md:pt-12 pb-10">
+                <div className="px-4 md:px-8 lg:px-12 pt-7 md:pt-9 pb-10">
             {/* chapter opening */}
             <header className="max-w-3xl">
               <p className="type-caption numeric flex flex-wrap items-center gap-x-3 gap-y-0.5" style={{ color: T.note }}>
@@ -1094,9 +1047,7 @@ const LeafBody: React.FC<{
 
 const LeafOverlay: React.FC<{ project: Project }> = ({ project }) => {
   const panelRef = useRef<HTMLElement>(null);
-  const lastIdRef = useRef<string | null>(null);
-  const scrollMemory = useRef(0);
-  const [ghost, setGhost] = useState<Project | null>(null);
+  const sceneRef = useRef<HTMLDivElement>(null);
   const [departing, setDeparting] = useState(false);
 
   // the catalogue behind the leaf becomes inert — focus and pointers stay on the page
@@ -1124,25 +1075,24 @@ const LeafOverlay: React.FC<{ project: Project }> = ({ project }) => {
 
   // the turn direction is decided by the book's pagination, not the browser's.
   // state adjusted during render — stable across the ghost's re-renders
-  const [navDir, setNavDir] = useState<{ id: string; dir: 'fwd' | 'back' }>({ id: project.id, dir: 'fwd' });
-  if (navDir.id !== project.id) {
-    const from = PLATE_ORDER.findIndex((p) => p.id === navDir.id);
+  const [nav, setNav] = useState<{ id: string; dir: 'fwd' | 'back'; ghost: Project | null }>({ id: project.id, dir: 'fwd', ghost: null });
+  if (nav.id !== project.id) {
+    const from = PLATE_ORDER.findIndex((p) => p.id === nav.id);
     const to = PLATE_ORDER.findIndex((p) => p.id === project.id);
-    setNavDir({ id: project.id, dir: from >= 0 && to >= 0 && to < from ? 'back' : 'fwd' });
+    // the outgoing page is born in this very render — the element never leaves
+    // the tree, so its composited layers stay warm and the reader's place is kept
+    const oldProject = projects.find((p) => p.id === nav.id) ?? null;
+    setNav({ id: project.id, dir: from >= 0 && to >= 0 && to < from ? 'back' : 'fwd', ghost: oldProject });
   }
-  const dir = navDir.dir;
+  const dir = nav.dir;
+  const ghost = nav.ghost;
 
-  // when the page changes, the previous one stays mounted a moment — turning away
+  // the turned sheet leaves the tree once its flight is done
   useEffect(() => {
-    const prev = lastIdRef.current;
-    lastIdRef.current = project.id;
-    if (!prev || prev === project.id) return;
-    const old = projects.find((p) => p.id === prev);
-    if (!old) return;
-    setGhost(old);
-    const t = window.setTimeout(() => setGhost(null), 1150);
+    if (!nav.ghost) return;
+    const t = window.setTimeout(() => setNav((n) => ({ ...n, ghost: null })), 560);
     return () => window.clearTimeout(t);
-  }, [project.id]);
+  }, [nav.ghost]);
 
   // whether this leaf session opened from inside the site — captured at mount,
   // before page turns replace the history state
@@ -1158,43 +1108,120 @@ const LeafOverlay: React.FC<{ project: Project }> = ({ project }) => {
     window.setTimeout(() => {
       if (fromCatalogue) window.history.back();
       else navigate('/');
-    }, rm ? 0 : 470);
+    }, rm ? 0 : 420);
   }, [fromCatalogue]);
 
-  useFocusTrap(true, panelRef, closeLeaf);
+  useFocusTrap(true, sceneRef as React.RefObject<HTMLElement>, closeLeaf);
 
   const openLeaf = (p: Project) => {
-    scrollMemory.current = panelRef.current?.scrollTop ?? 0;
+    // no third sheet — a turn in progress finishes first
+    if (ghost) return;
     // turning pages replaces the entry — the leaf stays one step deep,
     // so closing always lands back on the catalogue
     window.history.replaceState({ leaf: true }, '', `/work/${p.id}`);
     window.dispatchEvent(new PopStateEvent('popstate'));
   };
 
+  // perspective is the page's own width × 3 — measured once, never per frame
+  const stageRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const stage = stageRef.current;
+      if (!stage) return;
+      const page = stage.querySelector<HTMLElement>('.leaf-page');
+      const w = page ? page.clientWidth : stage.clientWidth;
+      stage.style.setProperty('--distance', `${w * 3}px`);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+
+  // the endpaper — opening the book. a quiet sheet bears only the plate number,
+  // and turning it reveals the finished page beneath
+  const [endpaper, setEndpaper] = useState(true);
+  useEffect(() => {
+    const rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const t = window.setTimeout(() => setEndpaper(false), rm ? 0 : 790);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  const turning = ghost !== null;
+  const idxC = PLATE_ORDER.findIndex((p) => p.id === project.id);
+  const prevC = idxC > 0 ? PLATE_ORDER[idxC - 1] : null;
+  const nextC = idxC < PLATE_ORDER.length - 1 ? PLATE_ORDER[idxC + 1] : null;
+
   return (
-    <div className="leaf-scene">
+    <div className="leaf-scene" ref={sceneRef as React.RefObject<HTMLDivElement>}>
       <div className="leaf-scrim" aria-hidden="true" onClick={closeLeaf} />
-      <div className="leaf-spread">
-        {/* the outgoing page turns away above the incoming one */}
-        {ghost && (
-          <article
-            key={ghost.id}
-            aria-hidden="true"
-            ref={(el) => { if (el) el.scrollTop = scrollMemory.current; }}
-            className={`leaf-page leaf-ghost leaf-out-${dir}`}
-          >
-            <LeafBody project={ghost} closeLeaf={closeLeaf} openLeaf={openLeaf} />
-          </article>
-        )}
-        {/* key on the page: turning to the next work re-turns the leaf and resets its scroll */}
+      {/* the book's furniture — running head and controls never turn with the paper */}
+      <div className="leaf-chrome">
+        <button
+          type="button"
+          onClick={closeLeaf}
+          className="inline-flex items-center gap-1.5 text-sm font-medium detail-link"
+          style={{ color: T.body, minHeight: 44 }}
+        >
+          <span aria-hidden="true">←</span> 実績にもどる
+        </button>
+        <p className="type-caption numeric hidden sm:block" style={{ color: T.note }}>
+          {plateNo(project.plate)} — 全{PLATE_ORDER.length}図版
+        </p>
+        <div className="flex items-center gap-1">
+          {prevC ? (
+            <button
+              type="button"
+              onClick={() => openLeaf(prevC)}
+              disabled={turning}
+              aria-label={`前の図版、${prevC.title}`}
+              className="inline-flex items-center justify-center rounded detail-link"
+              style={{ color: T.body, minWidth: 44, minHeight: 44, fontSize: 18, opacity: turning ? 0.35 : 1 }}
+            >
+              ‹
+            </button>
+          ) : <span style={{ minWidth: 44 }} />}
+          {nextC ? (
+            <button
+              type="button"
+              onClick={() => openLeaf(nextC)}
+              disabled={turning}
+              aria-label={`次の図版、${nextC.title}`}
+              className="inline-flex items-center justify-center rounded detail-link"
+              style={{ color: T.body, minWidth: 44, minHeight: 44, fontSize: 18, opacity: turning ? 0.35 : 1 }}
+            >
+              ›
+            </button>
+          ) : <span style={{ minWidth: 44 }} />}
+        </div>
+      </div>
+      <div className="leaf-stage" data-dir={dir === 'back' ? 'prev' : 'next'} ref={stageRef}>
+        {/* key on the page: the same element turns away when superseded,
+            so its composited layers stay warm and its scroll position is kept.
+            the live page never moves — it is already there, waiting */}
         <article
           key={project.id}
           ref={panelRef as React.RefObject<HTMLElement>}
           role="dialog" aria-modal="true" aria-labelledby="leaf-title"
-          className={`leaf-page leaf-in-${dir}${ghost ? ' leaf-with-ghost' : ''}${departing ? ' leaf-departing' : ''}`}
+          className={`leaf-page${departing ? ' leaf-departing' : ''}`}
         >
           <LeafBody project={project} titleId="leaf-title" closeLeaf={closeLeaf} openLeaf={openLeaf} />
         </article>
+        {ghost && (
+          <article
+            key={ghost.id}
+            aria-hidden="true"
+            className="leaf-page leaf-ghost"
+          >
+            <LeafBody project={ghost} closeLeaf={closeLeaf} openLeaf={openLeaf} />
+          </article>
+        )}
+        {endpaper && !ghost && (
+          <div aria-hidden="true" className="leaf-page leaf-endpaper">
+            <span className="type-caption numeric" style={{ color: 'rgba(172,184,205,0.55)', fontSize: 15, letterSpacing: '0.3em' }}>
+              {plateNo(project.plate)}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );

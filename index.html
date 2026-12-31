@@ -182,26 +182,45 @@
          and lies flat over the sky. turning onward to the next work
          re-turns the leaf. reduced motion: a plain fade, no spin.
       --------------------------------------------------------------- */
-      /* the leaf — a page of the book, turning on its spine (the left edge) */
+      /* ============================================================
+         the leaf — shigure spec v4.
+         静止した次頁の上を、旧頁が一枚だけ移動する。
+         回転する紙は一枚。文字の明るさは変えない。
+         ============================================================ */
       .leaf-scene {
         position: fixed; inset: 0; z-index: 100;
         overflow: hidden;
       }
-      .leaf-spread {
-        position: absolute; inset: 0;
-        perspective: 2600px; perspective-origin: 22% 50%;
+      /* z40 — the book's furniture: running head, pagination, controls.
+         never part of the turning paper */
+      .leaf-chrome {
+        position: absolute; top: 0; left: 0; right: 0; z-index: 40;
+        display: flex; align-items: center; justify-content: space-between; gap: 3px;
+        min-height: 64px; padding: 0 16px;
+        background: linear-gradient(180deg, rgba(8,11,18,0.92) 0%, rgba(8,11,18,0.75) 100%);
+        border-bottom: 1px solid rgba(120,140,170,0.12);
       }
+      @media (min-width: 900px) { .leaf-chrome { padding: 0 32px; } }
+      /* the stage — pages live here. perspective is the page's own width × 3,
+         measured once in JS; the axis side depends on the direction of travel */
+      .leaf-stage {
+        position: absolute; inset: 0;
+        isolation: isolate;
+        overflow: hidden;
+        perspective: var(--distance, 3000px);
+        perspective-origin: var(--axis-pct, 0%) 50%;
+      }
+      .leaf-stage[data-dir="prev"] { --axis-pct: 100%; }
+      /* the live page — already there, waiting. it never moves */
       .leaf-page {
         position: absolute; top: 0; bottom: 0; left: 0; right: 0;
         margin-inline: auto;
         width: 100%;
+        z-index: 1;
         overflow-y: auto; overscroll-behavior: contain;
-        background: linear-gradient(168deg, #10141b 0%, #0d1017 34%, #0c0f15 100%);
+        background: #111725;
         box-shadow: 0 0 120px rgba(0,0,0,0.8);
-        transform-origin: left center;
-        backface-visibility: hidden;
-        animation: leaf-in-fwd 1.05s cubic-bezier(0.32, 0.06, 0.22, 1) both;
-        will-change: transform;
+        padding-top: 64px;
       }
       @media (min-width: 900px) {
         .leaf-page {
@@ -212,96 +231,77 @@
           border-left: 3px solid rgba(120,140,170,0.2);
         }
       }
-      /* direction of travel — forward turns deeper into the book, back returns */
-      .leaf-page.leaf-in-back { animation-name: leaf-in-back; }
-      .leaf-page.leaf-with-ghost { animation-delay: 0.13s; }
-      /* the outgoing page lifts and turns away above the incoming one */
+      /* the ghost — the one sheet of paper that moves. the free edge travels
+         away from the reader, so the width shrinks monotonically and the sheet
+         vanishes exactly edge-on at 90° — no fading needed */
       .leaf-page.leaf-ghost {
+        z-index: 2; pointer-events: none;
+        transform-origin: var(--axis-pct, 0%) 50%;
+        backface-visibility: hidden;
+        animation: leaf-turn 460ms cubic-bezier(0.30, 0, 0.55, 0.95) both;
+        will-change: transform;
+      }
+      .leaf-stage[data-dir="prev"] .leaf-page.leaf-ghost { --turn-angle: -90deg; }
+      /* the endpaper — opening the book. a single quiet sheet turns slowly */
+      .leaf-page.leaf-endpaper {
         z-index: 2; pointer-events: none; overflow: hidden;
-        animation: leaf-out-fwd 0.62s cubic-bezier(0.5, 0.05, 0.75, 0.35) both;
+        background: linear-gradient(168deg, #1a2233 0%, #161d2e 40%, #131929 100%);
+        box-shadow: 0 0 90px rgba(0,0,0,0.7);
+        transform-origin: left center;
+        backface-visibility: hidden;
+        animation: leaf-turn 690ms cubic-bezier(0.22, 0.55, 0.32, 1) both;
+        will-change: transform;
+        display: flex; align-items: center; justify-content: center;
       }
-      .leaf-page.leaf-ghost.leaf-out-back { animation-name: leaf-out-back; }
-      /* closing the leaf — the page lifts off toward the spine */
+      /* closing — the page lifts off, a little quicker */
       .leaf-page.leaf-departing {
-        pointer-events: none;
-        animation: leaf-out-fwd 0.48s cubic-bezier(0.5, 0.05, 0.75, 0.35) both;
+        z-index: 2; pointer-events: none;
+        transform-origin: left center;
+        backface-visibility: hidden;
+        animation: leaf-turn 420ms cubic-bezier(0.30, 0, 0.55, 0.95) both;
       }
-      /* the swing — long in the visible middle of the turn, settling gently */
-      @keyframes leaf-in-fwd {
-        0%   { transform: rotateY(-102deg); opacity: 0.45; filter: brightness(0.45); }
-        30%  { transform: rotateY(-64deg);  opacity: 0.9;  filter: brightness(0.72); }
-        55%  { transform: rotateY(-30deg);  opacity: 1;    filter: brightness(0.92); }
-        78%  { transform: rotateY(-9deg);   opacity: 1;    filter: brightness(1); }
-        92%  { transform: rotateY(-1.5deg); }
-        100% { transform: rotateY(0deg);    opacity: 1;    filter: brightness(1); }
+      @keyframes leaf-turn {
+        from { transform: rotateY(0deg); }
+        to   { transform: rotateY(var(--turn-angle, 90deg)); }
       }
-      @keyframes leaf-in-back {
-        0%   { transform: rotateY(96deg);  opacity: 0.45; filter: brightness(0.45); }
-        30%  { transform: rotateY(60deg);  opacity: 0.9;  filter: brightness(0.72); }
-        55%  { transform: rotateY(28deg);  opacity: 1;    filter: brightness(0.92); }
-        78%  { transform: rotateY(8deg);   opacity: 1;    filter: brightness(1); }
-        92%  { transform: rotateY(1.5deg); }
-        100% { transform: rotateY(0deg);   opacity: 1;    filter: brightness(1); }
+      /* shading lives only at the paper's edge — never on the text */
+      .leaf-page.leaf-ghost::after, .leaf-page.leaf-endpaper::after, .leaf-page.leaf-departing::after {
+        content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 28px; z-index: 31; pointer-events: none;
+        background: linear-gradient(to left, rgba(0,0,0,0.9), transparent);
+        animation: leaf-edge-shade 460ms linear both;
       }
-      @keyframes leaf-out-fwd {
-        0%   { transform: rotateY(0deg);    opacity: 1;    filter: brightness(1); }
-        35%  { transform: rotateY(-34deg);  opacity: 1;    filter: brightness(0.88); }
-        70%  { transform: rotateY(-76deg);  opacity: 0.5;  filter: brightness(0.6); }
-        100% { transform: rotateY(-102deg); opacity: 0;    filter: brightness(0.4); }
+      .leaf-stage[data-dir="prev"] .leaf-page.leaf-ghost::after {
+        right: auto; left: 0;
+        background: linear-gradient(to right, rgba(0,0,0,0.9), transparent);
       }
-      @keyframes leaf-out-back {
-        0%   { transform: rotateY(0deg);   opacity: 1;    filter: brightness(1); }
-        35%  { transform: rotateY(32deg);  opacity: 1;    filter: brightness(0.88); }
-        70%  { transform: rotateY(72deg);  opacity: 0.5;  filter: brightness(0.6); }
-        100% { transform: rotateY(96deg);  opacity: 0;    filter: brightness(0.4); }
+      .leaf-page.leaf-endpaper::after { animation-duration: 690ms; }
+      .leaf-page.leaf-departing::after { animation-duration: 420ms; }
+      @keyframes leaf-edge-shade {
+        0%, 100% { opacity: 0; }
+        50%      { opacity: 0.18; }
       }
-      /* shading sweeps across the paper as it turns — light on curving paper */
-      .leaf-page::before {
-        content: ''; position: absolute; inset: 0; z-index: 30; pointer-events: none;
-        background: linear-gradient(97deg, rgba(2,4,8,0.66) 0%, rgba(2,4,8,0.25) 30%, transparent 55%);
-        animation: leaf-shade-in 1.05s cubic-bezier(0.32, 0.06, 0.22, 1) both;
+      /* the paper's edge — a single hairline of light */
+      .leaf-page.leaf-ghost::before, .leaf-page.leaf-endpaper::before, .leaf-page.leaf-departing::before {
+        content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 1px; z-index: 32; pointer-events: none;
+        background: rgba(200,214,240,0.9);
+        animation: leaf-edge-glint 460ms linear both;
       }
-      @keyframes leaf-shade-in {
-        0%   { opacity: 1; }
-        60%  { opacity: 0.35; }
-        100% { opacity: 0; }
-      }
-      .leaf-page.leaf-ghost::before, .leaf-page.leaf-departing::before {
-        animation: leaf-shade-out 0.62s cubic-bezier(0.5, 0.05, 0.75, 0.35) both;
-      }
-      @keyframes leaf-shade-out {
-        0%   { opacity: 0; }
-        100% { opacity: 0.9; }
-      }
-      /* the paper's edge catches the light while the page is in the air */
-      .leaf-page::after {
-        content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 4px; z-index: 31; pointer-events: none;
-        background: linear-gradient(90deg, transparent, rgba(190,205,235,0.5));
-        animation: leaf-edge-in 1.05s cubic-bezier(0.32, 0.06, 0.22, 1) both;
-      }
-      @keyframes leaf-edge-in {
-        0%   { opacity: 1; }
-        70%  { opacity: 0.6; }
-        100% { opacity: 0; }
-      }
-      .leaf-page.leaf-ghost::after, .leaf-page.leaf-departing::after {
-        animation: leaf-edge-out 0.62s cubic-bezier(0.5, 0.05, 0.75, 0.35) both;
-      }
-      @keyframes leaf-edge-out {
-        0%   { opacity: 0; }
-        40%  { opacity: 1; }
-        100% { opacity: 0; }
+      .leaf-stage[data-dir="prev"] .leaf-page.leaf-ghost::before { right: auto; left: 0; }
+      .leaf-page.leaf-endpaper::before { animation-duration: 690ms; }
+      .leaf-page.leaf-departing::before { animation-duration: 420ms; }
+      @keyframes leaf-edge-glint {
+        0%, 100% { opacity: 0; }
+        50%      { opacity: 0.32; }
       }
       .leaf-scrim {
         position: absolute; inset: 0;
-        background: rgba(4,6,10,0.55);
-        backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
-        animation: leaf-scrim-in 0.5s ease both;
+        background: rgba(4,6,10,0.62);
+        animation: leaf-scrim-in 0.4s ease both;
       }
       @keyframes leaf-scrim-in { from { opacity: 0; } to { opacity: 1; } }
       @media (prefers-reduced-motion: reduce) {
-        .leaf-page { animation: leaf-fade-in 0.01s linear both !important; transform: none !important; }
-        .leaf-page.leaf-ghost { display: none !important; }
+        .leaf-page.leaf-ghost, .leaf-page.leaf-endpaper { display: none !important; }
+        .leaf-page.leaf-departing { animation: none !important; }
         .leaf-page::before, .leaf-page::after, .leaf-scrim { animation-duration: 0.01s !important; }
       }
       @keyframes leaf-fade-in { from { opacity: 0; } to { opacity: 1; } }
