@@ -1702,7 +1702,21 @@ const App = () => {
   }, [leafId, leafProject]);
 
   return (
-    <div className="min-h-screen" style={{ background: 'var(--night-deep)' }}>
+    <div className="min-h-screen">
+      <div className="world-sky" aria-hidden="true">
+        <div className="world-sky-img" style={{ ['--sky-img' as string]: SKY_IMG }} />
+        <div className="world-sky-veil" />
+        {TWINKLES.map((s, i) => (
+          <span
+            key={i}
+            className="star-twinkle"
+            style={{
+              left: s.left, top: s.top, width: s.size, height: s.size,
+              ['--tw-dur' as string]: s.dur, ['--tw-delay' as string]: s.delay,
+            }}
+          />
+        ))}
+      </div>
       <Nav />
       <main>
         <Cover />

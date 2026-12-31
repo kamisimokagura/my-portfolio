@@ -162,6 +162,24 @@
         50%      { opacity: 0.85; transform: scale(1.1); }
       }
 
+      /* the world sky — one fixed night beneath the whole book.
+         paper is translucent; the sky breathes faintly through every sheet */
+      .world-sky {
+        position: fixed; inset: 0; z-index: -1; overflow: hidden;
+        background: var(--night-deep);
+      }
+      .world-sky-img {
+        position: absolute; inset: -5%;
+        background-image: var(--sky-img);
+        background-size: cover; background-position: center 42%;
+        animation: sky-drift 120s ease-in-out infinite alternate;
+        will-change: transform;
+      }
+      .world-sky-veil {
+        position: absolute; inset: 0;
+        background: rgba(11,21,36,0.5);
+      }
+
       /* the night shows through between chapters — paper never spans
          the whole journey; the world breathes at every chapter break */
       .nightband {
@@ -191,7 +209,7 @@
          paper — the catalogue's body. hairlines only; no radius, no shadow
       --------------------------------------------------------------- */
       .paper {
-        background: var(--paper);
+        background: rgba(247,243,233,0.9);
         color: var(--ink);
         position: relative;
       }
@@ -379,8 +397,10 @@
         animation: leaf-turn 420ms cubic-bezier(0.30, 0, 0.55, 0.95) both;
       }
       @keyframes leaf-turn {
-        from { transform: rotateY(0deg); }
-        to   { transform: rotateY(var(--turn-angle, 90deg)); }
+        0%   { transform: rotateY(0deg); opacity: 1; }
+        45%  { opacity: 0.92; }
+        80%  { opacity: 0; }
+        100% { transform: rotateY(var(--turn-angle, 90deg)); opacity: 0; }
       }
       /* shading lives only at the paper's edge — never on the text */
       .leaf-page.leaf-ghost::after, .leaf-page.leaf-endpaper::after, .leaf-page.leaf-departing::after {
@@ -434,7 +454,7 @@
          the sky alone lives, and only over the cover and back cover.
       --------------------------------------------------------------- */
       @media (prefers-reduced-motion: reduce) {
-        .cover-sky, .nightband-sky, .star-twinkle { animation: none !important; }
+        .cover-sky, .nightband-sky, .world-sky-img, .star-twinkle { animation: none !important; }
         .leaf-page.leaf-ghost, .leaf-page.leaf-endpaper { display: none !important; }
         .leaf-page.leaf-departing { animation: none !important; }
         .leaf-page::before, .leaf-page::after, .leaf-scrim { animation-duration: 0.01s !important; }
