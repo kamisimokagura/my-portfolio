@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createPortal } from 'react-dom';
-import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, Github, ChevronDown, Lock, Play, Pause, Check, RotateCcw } from 'lucide-react';
+import { useReducedMotion } from 'framer-motion';
+import { ArrowUpRight, Github, ChevronDown, Lock, Play, Pause, Check, RotateCcw, Search } from 'lucide-react';
 import {
   projects, KIND_LABEL, SCOPE_LABEL, aiTimeline, aiServices, aiPractices,
   type Project, type Kind, type Scope,
@@ -13,6 +13,12 @@ type ContactSubmitMessage = { type: 'success' | 'error'; text: string };
 const X_URL = 'https://x.com/Kagura_AL_AI';
 const GITHUB_URL = 'https://github.com/kamisimokagura';
 
+// ---------------------------------------------------------------------------
+// 深夜の開発図録 第四稿「夜の下で開く本」— shigure design spec v5
+// the night is the cover. the paper is where reading happens.
+// ink for operations, mincho for his voice. bengara marks what a human
+// asked; blue-green marks what was verified.
+// ---------------------------------------------------------------------------
 
 // --- the catalogue's pages -------------------------------------------------
 // each work has its own page at /work/{id} — shareable, bookmarkable.
@@ -43,60 +49,42 @@ const useLeafRoute = () => {
 // plate order is the book's pagination
 const PLATE_ORDER = [...projects].sort((a, b) => a.plate - b.plate);
 
-// ---------------------------------------------------------------------------
-// 深夜の開発図録 第三稿「役をそろえる」— shigure design spec v3
-// the two 役 and the 分 share one axis; the large plate is pulled out of
-// the text measure; motion is spent on the return journey, once.
-// ---------------------------------------------------------------------------
-
-const T = {
-  bg: 'var(--color-bg)',
-  panel: 'var(--color-panel)',
-  panelSubtle: 'var(--color-panel-subtle)',
-  media: 'var(--color-media)',
-  line: 'var(--color-line)',
-  lineSoft: 'var(--color-line-soft)',
-  lineStrong: 'var(--color-line-strong)',
-  edge: 'var(--catalogue-edge)',
-  ink: 'var(--color-ink)',
-  body: 'var(--color-body)',
-  muted: 'var(--color-muted)',
-  note: 'var(--catalogue-note)',
-  inverse: 'var(--color-inverse)',
-  accent: 'var(--color-accent)',
-  accentHover: 'var(--color-accent-hover)',
-  primary: 'var(--color-primary)',
-  success: 'var(--color-success)',
-  error: 'var(--color-error)',
-  scrim: 'var(--color-scrim)',
-} as const;
-
-const SPRING = { type: 'spring', stiffness: 320, damping: 30 } as const;
-
 const XLogo = ({ size = 16 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
   </svg>
 );
 
-// Content is present, not performed: no entrance choreography. The component
-// remains only so the document structure reads as it did; it renders a plain div.
-const Reveal: React.FC<{ children: React.ReactNode; delay?: number; className?: string; y?: number }> = ({
-  children, className,
-}) => {
-  return <div className={className}>{children}</div>;
-};
-
 const plateNo = (n: number) => `図版${String(n).padStart(2, '0')}`;
 
-// --- Nav ---
+const SKY_IMG = 'url("/images/nebula.webp")';
+
+// a few bright stars breathe over the cover — the sky is the world, alive
+const TWINKLES: { left: string; top: string; size: number; dur: string; delay: string }[] = [
+  { left: '7%',  top: '18%', size: 3, dur: '4.6s', delay: '0s' },
+  { left: '13%', top: '42%', size: 2, dur: '5.8s', delay: '1.2s' },
+  { left: '20%', top: '12%', size: 2, dur: '5.1s', delay: '0.6s' },
+  { left: '27%', top: '58%', size: 3, dur: '6.4s', delay: '2.1s' },
+  { left: '35%', top: '24%', size: 2, dur: '4.9s', delay: '0.9s' },
+  { left: '44%', top: '10%', size: 2, dur: '5.5s', delay: '1.7s' },
+  { left: '52%', top: '38%', size: 3, dur: '6.1s', delay: '0.3s' },
+  { left: '63%', top: '16%', size: 2, dur: '4.4s', delay: '2.6s' },
+  { left: '72%', top: '52%', size: 2, dur: '5.9s', delay: '1.4s' },
+  { left: '81%', top: '22%', size: 3, dur: '5.2s', delay: '0.8s' },
+  { left: '89%', top: '44%', size: 2, dur: '6.6s', delay: '1.9s' },
+  { left: '16%', top: '70%', size: 2, dur: '5.4s', delay: '2.4s' },
+];
+
+// --- Nav -------------------------------------------------------------------
+// quiet furniture. paper-white over the night of the cover, ink on paper
+// once inside the book (spec v5 §表紙)
 
 const SECTIONS = [
-  { id: 'intro', label: 'はじめに', short: 'はじめに' },
-  { id: 'work', label: '実績', short: '実績' },
-  { id: 'ai', label: 'AIとの歩み', short: 'AI' },
-  { id: 'about', label: '私について', short: '紹介' },
-  { id: 'contact', label: 'お問い合わせ', short: '連絡' },
+  { id: 'intro', label: 'はじめに' },
+  { id: 'work', label: '実績' },
+  { id: 'ai', label: 'AIとの歩み' },
+  { id: 'about', label: '私について' },
+  { id: 'contact', label: 'お問い合わせ' },
 ];
 
 const scrollToId = (id: string) => (e: React.MouseEvent) => {
@@ -107,337 +95,134 @@ const scrollToId = (id: string) => (e: React.MouseEvent) => {
 
 const Nav = () => {
   const [active, setActive] = useState('intro');
+  const [surface, setSurface] = useState<'night' | 'paper'>('night');
+
+  // the surface turns when the cover is left behind
   useEffect(() => {
     const onScroll = () => {
-      const y = window.scrollY + window.innerHeight * 0.3;
+      const cover = document.getElementById('intro');
+      const boundary = cover ? cover.offsetTop + cover.offsetHeight - 57 : 400;
+      setSurface(window.scrollY >= boundary ? 'paper' : 'night');
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+
+  // the current chapter is read from what fills the viewport
+  useEffect(() => {
+    const onScroll = () => {
+      const pos = window.scrollY + window.innerHeight * 0.35;
+      let current = 'intro';
       for (const s of SECTIONS) {
         const el = document.getElementById(s.id);
-        if (el && el.offsetTop <= y && el.offsetTop + el.offsetHeight > y) setActive(s.id);
+        if (el && el.offsetTop <= pos) current = s.id;
       }
+      setActive(current);
     };
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   return (
-    <nav
-      className="fixed top-0 left-0 w-full z-50"
-      style={{ background: 'color-mix(in srgb, var(--color-bg) 88%, transparent)', borderBottom: `1px solid ${T.lineSoft}`, minHeight: 'var(--nav-height)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}
-      aria-label="サイト内ナビゲーション"
-    >
-      <div className="catalogue-frame h-full"><div className="text-measure h-full min-h-[var(--nav-height)] flex justify-between items-center gap-x-4">
-        <a href="#intro" onClick={scrollToId('intro')} className="text-2xl font-bold tracking-tight jp-display" style={{ color: T.ink }}>
+    <nav className="site-nav" data-surface={surface} aria-label="サイト内の移動">
+      <div
+        className="mx-auto flex items-center gap-5 md:gap-7 overflow-x-auto"
+        style={{ maxWidth: 'var(--canvas)', padding: '0 var(--gutter)', height: 56 }}
+      >
+        <a
+          href="#intro"
+          onClick={scrollToId('intro')}
+          className="font-semibold text-[15px] tracking-wide shrink-0"
+          style={{ fontFamily: 'var(--font-serif)', textDecoration: 'none', color: 'inherit', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}
+        >
           AL
         </a>
-        <ul className="flex flex-wrap items-center justify-end gap-x-1 gap-y-0 md:gap-x-5">
-          {SECTIONS.map((s) => {
-            const isActive = active === s.id;
-            return (
-              <li key={s.id}>
-                <a
-                  href={`#${s.id}`}
-                  onClick={scrollToId(s.id)}
-                  aria-current={isActive ? 'location' : undefined}
-                  className="relative block px-1.5 md:px-2 py-2 text-[13px] md:text-sm font-medium whitespace-nowrap transition-colors"
-                  style={{ color: isActive ? T.ink : T.muted, transitionDuration: 'var(--duration-fast)' }}
-                >
-                  <span className="hidden md:inline">{s.label}</span>
-                  <span className="md:hidden">{s.short}</span>
-                  {isActive && (
-                    <motion.span
-                      layoutId="nav-underline"
-                      className="absolute left-0 right-0 -bottom-[1px] h-[2px]"
-                      style={{ background: T.accent }}
-                      transition={SPRING}
-                    />
-                  )}
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-      </div></div>
+        <span className="flex-1" />
+        {SECTIONS.map((s) => (
+          <a
+            key={s.id}
+            href={`#${s.id}`}
+            onClick={scrollToId(s.id)}
+            className="navlink text-[13px] md:text-sm font-medium shrink-0"
+            data-current={active === s.id}
+            aria-current={active === s.id ? 'true' : undefined}
+            style={{ color: 'inherit', textDecoration: 'none', minHeight: 44, display: 'inline-flex', alignItems: 'center', opacity: active === s.id ? 1 : 0.72 }}
+          >
+            {s.label}
+          </a>
+        ))}
+      </div>
     </nav>
   );
 };
 
-// --- Hero loop diagram ---------------------------------------------------
-// The signature figure, third draft: the motion budget is spent on the
-// return journey. Lines draw once, a dot travels plan→build→verify, the
-// brackets close, the dot returns along the upper arc and goes forward
-// again — then everything is still. No perpetual pulses.
+// --- the cover -------------------------------------------------------------
+// his nebula, once, full width. the composition keeps the bright star lane
+// on the left open and gathers title, signature and path on the reading
+// axis — the same axis the plates and records use inside the book.
 
-const LoopDiagram = () => {
-  const reduce = useReducedMotion();
-  const ref = useRef<HTMLDivElement>(null);
-
-  const containerRef = useRef<HTMLDivElement>(null);
-  const nodeRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const [geo, setGeo] = useState<{ cx: number; cy: number; top: number; bottom: number; left: number; right: number }[] | null>(null);
-
-  useEffect(() => {
-    const measure = () => {
-      const c = containerRef.current;
-      if (!c) return;
-      const cr = c.getBoundingClientRect();
-      const boxes = nodeRefs.current.filter(Boolean).map((el) => {
-        const b = el!.getBoundingClientRect();
-        return {
-          cx: b.left - cr.left + b.width / 2,
-          cy: b.top - cr.top + b.height / 2,
-          top: b.top - cr.top,
-          bottom: b.bottom - cr.top,
-          left: b.left - cr.left,
-          right: b.right - cr.left,
-        };
-      });
-      if (boxes.length === 4) {
-        setGeo((prev) => {
-          if (
-            prev &&
-            prev.length === 4 &&
-            prev.every((p, i) => Math.abs(p.cx - boxes[i].cx) < 0.5 && Math.abs(p.top - boxes[i].top) < 0.5 && Math.abs(p.bottom - boxes[i].bottom) < 0.5)
-          ) {
-            return prev;
-          }
-          return boxes;
-        });
-      }
-    };
-    const raf = requestAnimationFrame(() => { measure(); setTimeout(measure, 350); setTimeout(measure, 1200); });
-    window.addEventListener('resize', measure);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', measure); };
-  }, []);
-
-  const steps = [
-    { key: 'plan', label: '企画', note: '要件を決める', verify: false },
-    { key: 'build', label: '実装', note: 'AIが分担する', verify: false },
-    { key: 'verify', label: '検証', note: 'テストで確認', verify: true },
-    { key: 'ship', label: '公開', note: '本番へ届ける', verify: false },
-  ];
-
-  return (
-    <figure aria-label="開発工程の図" className="w-full" ref={ref}>
-      <div className="border-t border-b py-8 md:py-10 relative" style={{ borderColor: T.line }}>
-        {/* horizontal flow — desktop */}
-        <div className="hidden md:block relative pt-12 pb-14" ref={containerRef}>
-          {geo && (
-            <svg className="absolute inset-0 w-full h-full pointer-events-none overflow-visible" aria-hidden="true">
-              {/* forward route — faintly present before the draw, then drawn once */}
-              {[0, 1, 2].map((i) => {
-                const y = geo[i].cy;
-                const x1 = geo[i].right + 6;
-                const x2 = geo[i + 1].left - 6;
-                return (
-                  <g key={i}>
-                    <line x1={x1} y1={y} x2={x2} y2={y} stroke={T.edge} strokeWidth="1.5" />
-                    <path d={`M ${x2} ${y} l -9 -5 v 10 z`} fill={T.edge} />
-                  </g>
-                );
-              })}
-              {/* fix path: verify(2) back to build(1), arcing above — always visible,
-                  lit blue only while the signal is on it */}
-              {(() => {
-                const sx = geo[2].cx, sy = geo[2].top - 2;
-                const ex = geo[1].cx, ey = geo[1].top - 2;
-                const peak = Math.min(sy, ey) - 44;
-                const d = `M ${sx} ${sy} C ${sx} ${peak}, ${ex} ${peak}, ${ex} ${ey}`;
-                return (
-                  <>
-                    <path d={d} fill="none" strokeWidth="1.5" stroke={T.edge} />
-                    <path d={`M ${ex} ${ey + 2} l 7.5 -2 l -4.2 -7.5 z`} fill={T.edge} />
-                  </>
-                );
-              })()}
-              {/* ops path: ship(3) back to plan(0), arcing below — quiet, dashed */}
-              {(() => {
-                const sx = geo[3].cx, sy = geo[3].bottom + 2;
-                const ex = geo[0].cx, ey = geo[0].bottom + 2;
-                const trough = Math.max(sy, ey) + 42;
-                const d = `M ${sx} ${sy} C ${sx} ${trough}, ${ex} ${trough}, ${ex} ${ey}`;
-                return (
-                  <>
-                    <path d={d} fill="none" stroke={T.edge} strokeWidth="1.5" strokeDasharray="3 5" />
-                    <path d={`M ${ex} ${ey - 2} l 7.5 2 l -4.2 7.5 z`} fill={T.edge} />
-                  </>
-                );
-              })()}
-              {/* the circulating signals — ambient, continuous, unperformed.
-                  the forward loop carries the work plan→ship and home again;
-                  the small loop carries the fix verify→build→verify. they do
-                  not stop, because the loop does not stop */}
-              {(() => {
-                if (reduce) return null;
-                const cy = geo[0].cy;
-                const trough = Math.max(geo[3].bottom + 2, geo[0].bottom + 2) + 42;
-                const peak = Math.min(geo[2].top, geo[1].top) - 44;
-                const outer = [
-                  `M ${geo[0].cx} ${cy}`,
-                  `L ${geo[3].cx} ${cy}`,
-                  `L ${geo[3].cx} ${geo[3].bottom + 2}`,
-                  `C ${geo[3].cx} ${trough}, ${geo[0].cx} ${trough}, ${geo[0].cx} ${geo[0].bottom + 2}`,
-                  `L ${geo[0].cx} ${cy}`,
-                ].join(' ');
-                const fix = [
-                  `M ${geo[1].cx} ${cy}`,
-                  `L ${geo[2].cx} ${cy}`,
-                  `L ${geo[2].cx} ${geo[2].top - 2}`,
-                  `C ${geo[2].cx} ${peak}, ${geo[1].cx} ${peak}, ${geo[1].cx} ${geo[1].top - 2}`,
-                  `L ${geo[1].cx} ${cy}`,
-                ].join(' ');
-                return (
-                  <>
-                    <circle r="3" fill="var(--color-accent)" opacity="0.85" key={outer}>
-                      <animateMotion dur="14s" repeatCount="indefinite" path={outer} />
-                    </circle>
-                    <circle r="2.4" fill="var(--color-accent)" opacity="0.65" key={fix}>
-                      <animateMotion dur="8s" begin="-3s" repeatCount="indefinite" path={fix} />
-                    </circle>
-                  </>
-                );
-              })()}
-            </svg>
-          )}
-
-          <ol className="grid grid-cols-4 gap-6 relative" aria-label="開発工程">
-            {steps.map((s, i) => (
-              <li key={s.key} className="relative text-center">
-                <div
-                  ref={(el) => { nodeRefs.current[i] = el; }}
-                  className={`inline-block px-6 py-4 min-w-[120px] relative ${s.verify ? 'verify-bracket' : ''}`}
-                >
-                  <p className="text-xl font-bold jp-display" style={{ color: T.ink }}>{s.label}</p>
-                  <p className="type-caption mt-1" style={{ color: T.note }}>{s.note}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        {/* vertical flow — mobile: one continuous line of progress, verify bracketed */}
-        <ol className="md:hidden space-y-0 relative" aria-label="開発工程">
-          {/* the rail — a single line joining every dot */}
-          <span
-            aria-hidden="true"
-            className="absolute w-px" style={{ background: T.edge, left: 11, top: 22, bottom: 22 }}
-          />
-          {steps.map((s) => (
-            <li key={s.key} className="flex items-stretch gap-4 relative">
-              <div className="flex flex-col items-center w-6 shrink-0" aria-hidden="true">
-                <span
-                  className="w-2 h-2 rounded-full mt-5 relative" style={{ background: s.verify ? T.accent : T.edge, boxShadow: `0 0 0 3px ${T.bg}` }}
-                />
-              </div>
-              <div
-                className={`flex-1 mb-2 px-4 py-3 ${s.verify ? 'verify-bracket' : ''}`}
-              >
-                <p className="text-base font-bold jp-display" style={{ color: T.ink }}>
-                  {s.label}
-                  <span className="type-caption font-normal ml-3" style={{ color: T.note }}>{s.note}</span>
-                </p>
-                {s.verify && (
-                  <p
-                    className="type-caption mt-1.5 flex items-center gap-1.5"
-                    style={{ color: T.body }}
-                  >
-                    <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true" className="shrink-0">
-                      <path d="M 12 10 C 12 3, 6 2, 3 2 M 6 0 L 2.5 2 6 4.5" fill="none" stroke={T.accent} strokeWidth="1.5" />
-                    </svg>
-                    問題があれば実装へ戻り、再検証する
-                  </p>
-                )}
-              </div>
-            </li>
-          ))}
-        </ol>
-
-        {/* feedback path captions — always readable, never waited for */}
-        <div className="mt-6 space-y-2">
-          <p className="type-caption hidden md:flex items-center gap-2" style={{ color: T.body }}>
-            <svg width="28" height="10" viewBox="0 0 28 10" aria-hidden="true" className="shrink-0">
-              <path d="M 28 5 H 6 M 10 1 L 6 5 l 4 4" fill="none" stroke={T.edge} strokeWidth="1.5" />
-            </svg>
-            問題があれば実装へ戻して修正し、もう一度検証する
-          </p>
-          <p className="type-caption flex items-center gap-2" style={{ color: T.note }}>
-            <svg width="28" height="10" viewBox="0 0 28 10" aria-hidden="true" className="shrink-0">
-              <path d="M 28 5 H 6 M 10 1 L 6 5 l 4 4" fill="none" stroke={T.lineStrong} strokeWidth="1.5" strokeDasharray="3 2" />
-            </svg>
-            運用でわかったことを次の企画へ反映する
-          </p>
-        </div>
-      </div>
-    </figure>
-  );
-};
-
-// --- Hero ----------------------------------------------------------------
-// the night sky is his own photograph. the atmosphere carries the identity;
-// the words stay at reading size. nothing here performs once — the sky
-// drifts and the bright stars breathe, always.
-
-const SKY_IMG = 'url("/images/nebula.webp")';
-
-// hand-placed bright stars — sparse so they read as the sky's own
-const TWINKLES: { left: string; top: string; size: number; dur: string; delay: string }[] = [
-  { left: '12%', top: '18%', size: 5, dur: '4.6s', delay: '0s' },
-  { left: '26%', top: '34%', size: 4, dur: '6.2s', delay: '1.3s' },
-  { left: '38%', top: '12%', size: 6, dur: '5.4s', delay: '2.1s' },
-  { left: '52%', top: '26%', size: 4, dur: '7s', delay: '0.6s' },
-  { left: '64%', top: '10%', size: 5, dur: '5.8s', delay: '3s' },
-  { left: '74%', top: '30%', size: 4, dur: '6.6s', delay: '1.8s' },
-  { left: '86%', top: '16%', size: 6, dur: '4.9s', delay: '2.6s' },
-  { left: '18%', top: '48%', size: 4, dur: '6.4s', delay: '0.9s' },
-  { left: '46%', top: '44%', size: 5, dur: '5.2s', delay: '1.5s' },
-  { left: '68%', top: '52%', size: 4, dur: '7.4s', delay: '0.2s' },
-  { left: '90%', top: '44%', size: 5, dur: '6s', delay: '2.9s' },
-  { left: '8%', top: '30%', size: 4, dur: '5.6s', delay: '1.1s' },
-];
-
-const Hero = () => (
-  <section
-    id="intro"
-    className="w-full flex flex-col justify-end relative"
-    style={{ paddingTop: 'calc(var(--nav-height) + 24px)', minHeight: 'clamp(480px, 68vh, 700px)' }}
-  >
-    <div className="hero-veil" aria-hidden="true" />
-    <div className="catalogue-frame relative"><div className="text-measure">
-      <div className="md:flex md:items-end md:justify-between md:gap-x-10 pb-7 md:pb-9">
-        <div>
-          <h1 className="type-caption font-medium" style={{ color: 'rgba(214,226,244,0.85)' }}>
-            AL — AI駆動開発のエンジニア
-          </h1>
-          <p className="type-body mt-3" style={{ color: 'rgba(232,238,248,0.94)', maxWidth: '34em', textShadow: '0 1px 14px rgba(0,0,0,0.6)' }}>
-            Webアプリや業務の自動化を、企画から運用まで担当します。複数のAIに役割を分けて、開発を進めています。
-          </p>
-        </div>
-        <div className="mt-5 md:mt-0 flex flex-wrap items-center gap-x-5 gap-y-3 shrink-0">
-          <a
-            href="#work"
-            onClick={scrollToId('work')}
-            className="inline-flex items-center justify-center gap-2 px-5 text-sm font-medium rounded-[5px]"
-            style={{ background: T.primary, color: T.inverse, minHeight: 44 }}
-          >
-            実績を見る <ChevronDown className="w-4 h-4" />
+const Cover = () => (
+  <section id="intro" className="cover on-night" aria-label="表紙">
+    <div className="cover-sky" aria-hidden="true" style={{ ['--sky-img' as string]: SKY_IMG }} />
+    <div className="cover-veil" aria-hidden="true" />
+    {TWINKLES.map((s, i) => (
+      <span
+        key={i}
+        aria-hidden="true"
+        className="star-twinkle"
+        style={{
+          left: s.left, top: s.top, width: s.size, height: s.size,
+          ['--tw-dur' as string]: s.dur, ['--tw-delay' as string]: s.delay,
+        }}
+      />
+    ))}
+    <div
+      className="relative mx-auto"
+      style={{ maxWidth: 'var(--canvas)', padding: '0 var(--gutter)' }}
+    >
+      {/* the reading column begins on the book's axis — aligned with the
+          stage inside (spec v5 §一冊を通す版面) */}
+      <div className="lg:pl-[calc(384px+48px)]" style={{ paddingTop: 120, paddingBottom: 84 }}>
+        <h1 className="t-cover-title" style={{ color: 'var(--paper)' }}>
+          深夜の開発図録
+        </h1>
+        <p className="t-signature mt-6" style={{ color: 'var(--paper)' }}>
+          AL　—　AI駆動開発のエンジニア
+        </p>
+        <p className="t-body measure mt-4" style={{ color: 'rgba(247,243,233,0.86)' }}>
+          Webアプリと業務の自動化を、企画から運用まで担当しています。
+          複数のAIに役割を分けて、開発を進めています。
+        </p>
+        <div className="flex flex-wrap items-center gap-4 mt-9">
+          <a href="#work" onClick={scrollToId('work')} className="btn-primary" style={{ textDecoration: 'none' }}>
+            実績を見る
           </a>
           <a
             href={GITHUB_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-sm font-medium detail-link"
-            style={{ color: 'rgba(232,238,248,0.94)', minHeight: 44 }}
+            className="btn-quiet"
+            style={{ textDecoration: 'none' }}
           >
-            <Github size={15} /> GitHub
+            <Github size={16} aria-hidden="true" />
+            GitHub
           </a>
         </div>
       </div>
-    </div></div>
+    </div>
   </section>
 );
 
-// --- Work ----------------------------------------------------------------
-
-const KIND_ORDER: Kind[] = ['work', 'personal', 'oss', 'web', 'practice'];
+// --- the video discipline --------------------------------------------------
+// unchanged from the third edition: one automatic journey, exactly once,
+// every other playback by the reader's hand alone. the registry survives
+// remounts so intentions are never forgotten.
 
 type VideoRegistry = {
   allPaused: boolean;
@@ -447,7 +232,6 @@ type VideoRegistry = {
   requestPlay: (id: string) => void;
   releasePlay: (id: string) => void;
   modalOpen: boolean;
-  // per-id intentions survive filter remounts (spec §8.3.6)
   stoppedIds: ReadonlySet<string>;
   markStopped: (id: string) => void;
   clearStopped: (id: string) => void;
@@ -461,18 +245,16 @@ const VideoControlContext = React.createContext<VideoRegistry>({
   autoConsumedIds: new Set(), consumeAuto: () => {},
 });
 
-// One media plate, two disciplines (spec §8.3):
-//  - auto: the large plate alone may play itself, exactly once, when half
+// One media plate, two disciplines:
+//  - auto: the opening plate alone may play itself, exactly once, when half
 //    visible — then the poster returns and replay is the reader's choice
 //  - manual: everything else waits for an explicit press
-const PlateMedia: React.FC<{ project: Project; mode: 'auto' | 'manual'; eager?: boolean; hideCtrlOnSP?: boolean }> = ({ project, mode, eager, hideCtrlOnSP }) => {
+const PlateMedia: React.FC<{ project: Project; mode: 'auto' | 'manual'; eager?: boolean }> = ({ project, mode, eager }) => {
   const registry = React.useContext(VideoControlContext);
   const videoRef = useRef<HTMLVideoElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
   const [inView, setInView] = useState(false);
-  // the one automatic journey: idle → playing → done. interrupted counts as done —
-  // it is never re-performed, and the consumption is remembered across remounts
   const [autoState, setAutoState] = useState<'idle' | 'playing' | 'done'>(
     registry.autoConsumedIds.has(project.id) ? 'done' : 'idle',
   );
@@ -499,7 +281,6 @@ const PlateMedia: React.FC<{ project: Project; mode: 'auto' | 'manual'; eager?: 
   const eligible =
     mode === 'auto' && !userStopped && !registry.allPaused && !reduceMotion && !registry.modalOpen;
 
-  // begin the one automatic journey when the plate is half visible
   useEffect(() => {
     if (autoState === 'idle' && eligible && inView && !registry.playingId && !document.hidden) {
       setAutoState('playing');
@@ -508,8 +289,6 @@ const PlateMedia: React.FC<{ project: Project; mode: 'auto' | 'manual'; eager?: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoState, eligible, inView, registry.playingId]);
 
-  // any interruption consumes the journey — scrolling away, a dialog opening,
-  // or the reader choosing to play another work by hand
   useEffect(() => {
     if (autoState === 'playing' && (!inView || !eligible || document.hidden || (registry.playingId !== null && registry.playingId !== id))) {
       setAutoState('done');
@@ -525,8 +304,6 @@ const PlateMedia: React.FC<{ project: Project; mode: 'auto' | 'manual'; eager?: 
     if (playing) {
       setEnded(false);
       el.play().catch(() => {
-        // playback refused — fall back to the poster and the explicit control,
-        // and never honour a stale request that succeeds later
         if (autoState === 'playing') setAutoState('done');
         if (isManualPlaying) registry.releasePlay(id);
       });
@@ -539,7 +316,6 @@ const PlateMedia: React.FC<{ project: Project; mode: 'auto' | 'manual'; eager?: 
   useEffect(() => {
     const onVis = () => {
       if (!document.hidden) return;
-      // hiding the page ends every playback intent — nothing resumes on return
       if (isManualPlaying) registry.releasePlay(id);
       setAutoState((s) => (s === 'playing' ? 'done' : s));
       videoRef.current?.pause();
@@ -549,7 +325,6 @@ const PlateMedia: React.FC<{ project: Project; mode: 'auto' | 'manual'; eager?: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isManualPlaying]);
 
-  // a manual playback pauses when it leaves the screen (spec §8.3.5)
   useEffect(() => {
     if (!inView && isManualPlaying) registry.releasePlay(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -580,7 +355,7 @@ const PlateMedia: React.FC<{ project: Project; mode: 'auto' | 'manual'; eager?: 
     <div
       ref={wrapRef}
       className="overflow-hidden relative plate-media-frame"
-      style={{ aspectRatio: '16 / 9', background: T.media, borderRadius: 'var(--plate-radius)', border: `1px solid ${T.lineSoft}` }}
+      style={{ aspectRatio: '16 / 9' }}
     >
       {project.video ? (
         <>
@@ -601,19 +376,14 @@ const PlateMedia: React.FC<{ project: Project; mode: 'auto' | 'manual'; eager?: 
               alt=""
               aria-hidden="true"
               className="absolute inset-0 w-full h-full object-contain pointer-events-none"
-              style={{ background: T.media }}
             />
           )}
           <button
             type="button"
             onClick={toggle}
             aria-label={playing ? `${project.title}の映像を停止` : `${project.title}の概念映像を再生`}
-            className={`absolute bottom-2 right-2 z-10 items-center justify-center gap-1.5 px-2.5 rounded text-xs font-medium border media-ctrl ${hideCtrlOnSP ? 'hidden md:inline-flex' : 'inline-flex'}`}
-            style={{
-              minHeight: 44, minWidth: 44,
-              background: 'rgba(11,13,17,0.88)', borderColor: T.line, color: T.body,
-              backdropFilter: 'blur(4px)',
-            }}
+            className="absolute bottom-2 right-2 z-10 inline-flex items-center justify-center gap-1.5 px-2.5 text-xs font-semibold media-ctrl"
+            style={{ minHeight: 44, minWidth: 44 }}
           >
             {playing ? <Pause size={14} /> : ended ? <RotateCcw size={14} /> : <Play size={14} />}
             <span className="hidden sm:inline">{playing ? '停止' : ended ? 'もう一度' : '再生'}</span>
@@ -623,7 +393,7 @@ const PlateMedia: React.FC<{ project: Project; mode: 'auto' | 'manual'; eager?: 
         <img src={project.image} alt="" loading="lazy" className="block w-full h-full object-contain" />
       ) : (
         <div className="w-full h-full flex items-center justify-center">
-          <span className="type-caption" style={{ color: T.muted }}>画像準備中</span>
+          <span className="t-note" style={{ color: 'rgba(247,243,233,0.6)' }}>画面非公開</span>
         </div>
       )}
     </div>
@@ -632,8 +402,8 @@ const PlateMedia: React.FC<{ project: Project; mode: 'auto' | 'manual'; eager?: 
 
 // biblio line — 図版番号・種別・年月・公開区分, the catalogue's voice
 const Biblio: React.FC<{ project: Project; className?: string }> = ({ project, className }) => (
-  <p className={`type-caption numeric flex flex-wrap gap-x-4 gap-y-0.5 ${className ?? ''}`} style={{ color: T.note }}>
-    <span className="font-medium" style={{ color: T.body }}>{plateNo(project.plate)}</span>
+  <p className={`t-biblio flex flex-wrap gap-x-4 gap-y-0.5 ${className ?? ''}`} style={{ color: 'var(--ink-note)' }}>
+    <span className="font-semibold" style={{ color: 'var(--ink)' }}>{plateNo(project.plate)}</span>
     <span>{KIND_LABEL[project.kind].jp}</span>
     {project.period && <span>{project.period}</span>}
     {project.privateNote ? (
@@ -644,139 +414,46 @@ const Biblio: React.FC<{ project: Project; className?: string }> = ({ project, c
   </p>
 );
 
-const DetailLink: React.FC<{ onClick: () => void }> = ({ onClick }) => (
+const DetailLink: React.FC<{ onClick: () => void; children?: React.ReactNode }> = ({ onClick, children }) => (
   <button
     type="button"
     onClick={onClick}
-    className="inline-flex items-center gap-1 text-[15px] font-medium detail-link detail-open"
-    style={{ color: T.accent, minHeight: 44 }}
+    className="lnk inline-flex items-center gap-1 text-[15px] font-semibold detail-open"
+    style={{ minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
   >
-    詳細を見る <ArrowUpRight className="w-3.5 h-3.5 detail-arrow" />
+    {children ?? '詳細を読む'}
   </button>
 );
 
 const ConceptNote: React.FC<{ className?: string }> = ({ className }) => (
-  <figcaption className={`type-caption mt-2 ${className ?? ''}`} style={{ color: T.note }}>
+  <span className={`t-note ${className ?? ''}`} style={{ color: 'var(--ink-note)' }}>
     概念映像。実際の画面・データではありません。
-  </figcaption>
+  </span>
 );
 
 // the note belongs to moving images only — a still image is not a concept video
 const MediaNote: React.FC<{ project: Project; className?: string }> = ({ project, className }) =>
   project.video ? <ConceptNote className={className} /> : null;
 
-// the large plate — 8 columns of moving image pulled out of the measure,
-// 4 columns of evidence beside it (spec §7.2)
-const LargePlate: React.FC<{ project: Project; onOpen: (p: Project) => void }> = ({ project, onOpen }) => (
-  <article className="plate-hoverable lg:grid lg:grid-cols-12 lg:gap-x-6 lg:grid-rows-[auto_1fr]">
-    <div className="lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:pt-4">
-      <Biblio project={project} />
-      <h3 className="type-plate-title mt-3">
-        <span className="inline-block">社内向け 情報検索・</span>
-        <span className="inline-block">意思決定支援アプリ</span>
-      </h3>
-    </div>
-    <figure className="mt-5 lg:mt-0 lg:col-span-8 lg:col-start-1 lg:row-start-1 lg:row-span-2 plate-media-pull">
-      <PlateMedia project={project} mode="auto" eager />
-      <MediaNote project={project} className="plate-caption-inset" />
-    </figure>
-    <div className="mt-5 lg:mt-0 lg:pt-3 lg:col-span-4 lg:col-start-9 lg:row-start-2 flex flex-col gap-4">
-      <p className="type-body" style={{ color: T.body }}>{project.summary}</p>
-      <dl>
-        <dt className="type-caption font-medium mb-1" style={{ color: T.note }}>担当</dt>
-        <dd className="text-[15px] leading-[1.7]" style={{ color: T.body }}>{project.role}</dd>
-      </dl>
-      {project.designQuestion && (
-        <dl>
-          <dt className="type-caption font-medium mb-1" style={{ color: T.note }}>設計上の問い</dt>
-          <dd className="text-[15px] leading-[1.7] font-medium" style={{ color: T.ink }}>{project.designQuestion}</dd>
-        </dl>
-      )}
-      <div className="mt-auto pt-2">
-        <DetailLink onClick={() => onOpen(project)} />
-      </div>
-    </div>
-  </article>
-);
-
-// the pair — media first so the two posters compare at rest (spec §7.3)
-const PairPlate: React.FC<{ project: Project; onOpen: (p: Project) => void }> = ({ project, onOpen }) => (
-  <article className="plate-hoverable">
-    <figure>
-      <PlateMedia project={project} mode="manual" />
-      <MediaNote project={project} />
-    </figure>
-    <Biblio project={project} className="mt-4" />
-    <h3 className="type-pair-title mt-2">{project.title}</h3>
-    <p className="text-[15px] leading-[1.7] mt-3" style={{ color: T.body }}>{project.summary}</p>
-    <dl className="mt-3">
-      <dt className="type-caption font-medium mb-0.5" style={{ color: T.note }}>担当</dt>
-      <dd className="text-[15px] leading-[1.7]" style={{ color: T.body }}>{project.role}</dd>
-    </dl>
-    <div className="mt-2">
-      <DetailLink onClick={() => onOpen(project)} />
-    </div>
-  </article>
-);
-
-// the small plate — transparent, borderless, one voice among many (spec §7.4)
-const SmallPlate: React.FC<{ project: Project; onOpen: (p: Project) => void }> = ({ project, onOpen }) => {
-  const techs = project.stack.flatMap((g) => g.items);
-  const shown = techs.slice(0, 3);
-  const rest = techs.length - shown.length;
-
-  return (
-    <article className="plate-hoverable h-full flex flex-col">
-      {/* SP: thumbnail left, biblio+title right; sm and up: stacked */}
-      <div className="flex gap-4 md:block">
-        <figure className="shrink-0 w-[clamp(88px,27.5vw,112px)] md:w-full">
-          <PlateMedia project={project} mode="manual" hideCtrlOnSP />
-          <MediaNote project={project} className="hidden md:block" />
-        </figure>
-        <div className="min-w-0">
-          <Biblio project={project} className="md:mt-3" />
-          <h3 className="type-card-title mt-1.5">{project.title}</h3>
-        </div>
-      </div>
-      {project.video && (
-        <p className="type-caption mt-2 md:hidden" style={{ color: T.note }}>
-          概念映像。実際の画面・データではありません。
-        </p>
-      )}
-      <p className="text-[15px] leading-[1.7] mt-3" style={{ color: T.body }}>{project.summary}</p>
-      <p className="text-[15px] leading-[1.7] mt-2" style={{ color: T.body }}>
-        <span className="type-caption font-medium" style={{ color: T.note }}>担当　</span>
-        {project.role}
-      </p>
-      {techs.length > 0 && (
-        <p className="type-caption mt-2" style={{ color: T.note }}>
-          {shown.join('、')}
-          {rest > 0 && <span style={{ color: T.muted }}>　ほか{rest}件</span>}
-        </p>
-      )}
-      <div className="mt-auto pt-1">
-        <DetailLink onClick={() => onOpen(project)} />
-      </div>
-    </article>
-  );
-};
-
-// --- focus trap (unchanged machinery) ---
+// --- focus discipline ------------------------------------------------------
 
 const useFocusTrap = (active: boolean, ref: React.RefObject<HTMLElement | null>, onClose: () => void) => {
   useEffect(() => {
-    if (!active || !ref.current) return;
+    if (!active) return;
     const el = ref.current;
-    const previouslyFocused = document.activeElement as HTMLElement | null;
+    if (!el) return;
     const focusables = () =>
-      Array.from(el.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])')).filter(
-        (n) => n.offsetParent !== null,
-      );
+      Array.from(
+        el.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea, input, select, video[controls], [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((n) => !n.hasAttribute('disabled') && n.tabIndex !== -1);
     const first = focusables()[0];
-    first?.focus();
-
+    const target = el.querySelector<HTMLElement>('[data-autofocus]') ?? first;
+    target?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
         onClose();
         return;
       }
@@ -785,110 +462,458 @@ const useFocusTrap = (active: boolean, ref: React.RefObject<HTMLElement | null>,
       if (items.length === 0) return;
       const firstItem = items[0];
       const lastItem = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === firstItem) {
-        e.preventDefault();
-        lastItem.focus();
-      } else if (!e.shiftKey && document.activeElement === lastItem) {
+      const current = document.activeElement as HTMLElement | null;
+      if (e.shiftKey) {
+        if (!current || current === firstItem || !el.contains(current)) {
+          e.preventDefault();
+          lastItem.focus();
+        }
+      } else if (!current || current === lastItem || !el.contains(current)) {
         e.preventDefault();
         firstItem.focus();
       }
     };
-    window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-      const target = previouslyFocused;
-      requestAnimationFrame(() => target?.focus?.());
-    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
   }, [active, ref, onClose]);
 };
 
-// the case-study pipeline — present in full when the modal opens
-const WorkflowPipeline: React.FC<{ steps: { label: string; note: string }[] }> = ({ steps }) => {
-  return (
-    <ol className="grid gap-3 md:gap-0 md:grid-flow-col md:auto-cols-fr">
-      {steps.map((s, i) => (
-        <li key={s.label} className="relative md:pr-4">
-          <div
-            className="rounded-[5px] border p-3.5 h-full"
-            style={{ borderColor: T.line, background: T.panelSubtle }}
-          >
-            <p className="flex items-baseline gap-2">
-              <span className="numeric text-sm font-bold" style={{ color: T.accent }}>{i + 1}</span>
-              <span className="text-[15px] font-bold jp-display" style={{ color: T.ink }}>{s.label}</span>
-            </p>
-            <p className="type-caption mt-1.5 leading-[1.65]" style={{ color: T.body }}>{s.note}</p>
-          </div>
-          {i < steps.length - 1 && (
-            <span
-              className="hidden md:block absolute top-1/2 -right-1 w-3 -translate-y-1/2 z-10"
-            >
-              <svg width="12" height="10" viewBox="0 0 12 10"><path d="M0 5h8M5.5 1.5L9 5l-3.5 3.5" fill="none" stroke="var(--color-line-strong)" strokeWidth="1.5" /></svg>
-            </span>
-          )}
-        </li>
-      ))}
-    </ol>
+// --- the catalogue ---------------------------------------------------------
+// an index of plates in type on the left, one stage on the right where the
+// selected work is seen large. the stage follows the scroll; choosing a line
+// exchanges title, note and poster in a single draw (spec v5 §実績の目次)
+
+const KIND_ORDER: Kind[] = ['work', 'personal', 'oss', 'web', 'practice'];
+const INITIAL_PLATE_ID = 'w-vote';
+
+const Work: React.FC<{ leafOpen: boolean }> = ({ leafOpen }) => {
+  const [kind, setKind] = useState<'all' | Kind>('all');
+  const [scope, setScope] = useState<'all' | Scope>('all');
+  const [queryRaw, setQueryRaw] = useState('');
+  const [query, setQuery] = useState('');
+  const [allPaused, setAllPaused] = useState(false);
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [indexOpen, setIndexOpen] = useState(false);
+  const [touched, setTouched] = useState(false);
+  const [selectedId, setSelectedId] = useState(INITIAL_PLATE_ID);
+  const openLeafPage = useCallback((p: Project) => navigate(`/work/${p.id}`, true), []);
+  const [stoppedIds, setStoppedIds] = useState<ReadonlySet<string>>(new Set());
+  const [autoConsumedIds, setAutoConsumedIds] = useState<ReadonlySet<string>>(new Set());
+  const reduceMotion = useReducedMotion();
+  const composing = useRef(false);
+
+  // the search reflects 150ms after the input settles — and never mid-composition
+  useEffect(() => {
+    if (composing.current) return;
+    const t = window.setTimeout(() => setQuery(queryRaw), 150);
+    return () => window.clearTimeout(t);
+  }, [queryRaw]);
+
+  // opening a leaf stills every plate behind it, and closing never resumes them
+  useEffect(() => {
+    if (leafOpen) setPlayingId(null);
+  }, [leafOpen]);
+
+  const registry = useMemo<VideoRegistry>(
+    () => ({
+      allPaused,
+      pauseAll: () => { setAllPaused(true); setPlayingId(null); },
+      resumeAll: () => setAllPaused(false),
+      playingId,
+      requestPlay: (id) => setPlayingId(id),
+      releasePlay: (id) => setPlayingId((cur) => (cur === id ? null : cur)),
+      modalOpen: leafOpen,
+      stoppedIds,
+      markStopped: (id) => setStoppedIds((s) => new Set(s).add(id)),
+      clearStopped: (id) => setStoppedIds((s) => { const n = new Set(s); n.delete(id); return n; }),
+      autoConsumedIds,
+      consumeAuto: (id) => setAutoConsumedIds((s) => new Set(s).add(id)),
+    }),
+    [allPaused, playingId, leafOpen, stoppedIds, autoConsumedIds],
   );
-};
 
-// detail media opens on its poster; playback is always an explicit act (spec §8.3.3)
-const ModalMedia: React.FC<{ project: Project }> = ({ project }) => {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [playing, setPlaying] = useState(false);
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return projects.filter((p) => {
+      if (kind !== 'all' && p.kind !== kind) return false;
+      if (scope !== 'all' && p.scope !== scope) return false;
+      if (!q) return true;
+      const hay = `${p.title} ${plateNo(p.plate)} ${String(p.plate)} ${p.summary}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [kind, scope, query]);
 
-  const toggle = () => {
-    const el = videoRef.current;
-    if (!el) return;
-    if (playing) {
-      el.pause();
-      setPlaying(false);
-    } else {
-      el.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+  const ordered = useMemo(() => [...filtered].sort((a, b) => a.plate - b.plate), [filtered]);
+
+  // the selection must always be a work that meets the conditions —
+  // falling out means the first match takes the stage, at rest
+  useEffect(() => {
+    if (ordered.length === 0) return;
+    if (!ordered.some((p) => p.id === selectedId)) {
+      setSelectedId(ordered[0].id);
+    }
+  }, [ordered, selectedId]);
+
+  const selected = ordered.find((p) => p.id === selectedId) ?? ordered[0] ?? null;
+
+  const scopesInUse = useMemo(() => Array.from(new Set(projects.map((p) => p.scope))) as Scope[], []);
+  const count = (k: Kind) => projects.filter((p) => p.kind === k).length;
+  const videoCount = useMemo(() => projects.filter((p) => Boolean(p.video)).length, []);
+  const filtering = kind !== 'all' || scope !== 'all' || query.trim() !== '';
+
+  const resetFilters = () => {
+    setKind('all');
+    setScope('all');
+    setQueryRaw('');
+    setQuery('');
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>('#filter-disclosure')?.focus();
+    });
+  };
+
+  const selectWork = (p: Project) => {
+    if (p.id === selectedId) return;
+    setTouched(true);
+    // the old film stops at once — never resumed by a later click
+    setPlayingId(null);
+    setSelectedId(p.id);
+    // mobile: the index closes after a choice, and focus moves to the title
+    if (window.innerWidth < 1100) {
+      setIndexOpen(false);
+      requestAnimationFrame(() => {
+        document.getElementById('stage-title')?.focus({ preventScroll: true });
+        document.getElementById('plate-stage')?.scrollIntoView({ block: 'nearest' });
+      });
     }
   };
 
+  const stageHeadingRef = useRef<HTMLHeadingElement>(null);
+
   return (
-    <figure className="w-full" style={{ background: T.media }}>
-      {/* the control anchors to the picture alone — the caption lives outside in normal flow */}
-      <div className="relative">
-        <video
-          ref={videoRef}
-          src={project.video}
-          poster={project.image}
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          className="w-full aspect-video object-contain"
-          aria-label={`${project.title}の概念映像`}
-          onPause={() => setPlaying(false)}
-          onPlay={() => setPlaying(true)}
-        />
-        {!playing && project.image && (
-          <img src={project.image} alt="" aria-hidden="true" className="absolute inset-0 w-full aspect-video object-contain pointer-events-none" />
-        )}
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label={playing ? `${project.title}の映像を停止` : `${project.title}の概念映像を再生`}
-          className="absolute bottom-3 right-3 z-10 inline-flex items-center justify-center gap-1.5 px-2.5 rounded text-xs font-medium border"
-          style={{ minHeight: 44, minWidth: 44, background: 'rgba(11,13,17,0.88)', borderColor: T.line, color: T.body, backdropFilter: 'blur(4px)' }}
-        >
-          {playing ? <Pause size={14} /> : <Play size={14} />}
-          {playing ? '停止' : '再生'}
-        </button>
-      </div>
-      <figcaption className="type-caption px-6 md:px-10 pt-2.5 pb-1" style={{ color: T.note }}>
-        概念映像。実際の画面・データではありません。
-      </figcaption>
-    </figure>
+    <VideoControlContext.Provider value={registry}>
+      <section id="work" className="paper" style={{ padding: '72px 0 96px' }}>
+        <div className="mx-auto" style={{ maxWidth: 'var(--canvas)', padding: '0 var(--gutter)' }}>
+          {/* the chapter opening */}
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <h2 className="t-section">実績</h2>
+            <span className="t-biblio" style={{ color: 'var(--ink-note)' }}>
+              {projects.length}件　うち映像{videoCount}件
+            </span>
+          </div>
+          <p className="t-note mt-2" style={{ color: 'var(--ink-note)' }}>
+            業務は匿名で掲載。映像はすべてイメージです。
+          </p>
+
+          <div className="flex flex-col lg:grid lg:grid-cols-[384px_minmax(0,1fr)] lg:gap-12 mt-8">
+            {/* ------- the index column ------- */}
+            <div className="order-2 lg:order-1 mt-10 lg:mt-0">
+              {/* search — always present */}
+              <div className="relative">
+                <label htmlFor="plate-search" className="t-note block mb-1.5" style={{ color: 'var(--ink-note)' }}>
+                  作品を検索
+                </label>
+                <div className="relative">
+                  <input
+                    id="plate-search"
+                    type="search"
+                    value={queryRaw}
+                    onChange={(e) => setQueryRaw(e.target.value)}
+                    onCompositionStart={() => { composing.current = true; }}
+                    onCompositionEnd={(e) => {
+                      composing.current = false;
+                      window.setTimeout(() => setQuery((e.target as HTMLInputElement).value), 150);
+                    }}
+                    className="form-input"
+                    style={{ paddingRight: 40, minHeight: 48 }}
+                    placeholder="作品名・図版番号"
+                    autoComplete="off"
+                  />
+                  <Search
+                    size={16} aria-hidden="true"
+                    style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-note)', pointerEvents: 'none' }}
+                  />
+                </div>
+              </div>
+
+              {/* the filter disclosure — one line, opening into fold paper */}
+              <button
+                type="button"
+                id="filter-disclosure"
+                className="t-note font-semibold inline-flex items-center gap-2 mt-4"
+                style={{ color: 'var(--ink)', minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                aria-expanded={filterOpen}
+                aria-controls="filter-panel"
+                onClick={() => setFilterOpen((v) => !v)}
+              >
+                種類・担当範囲を選ぶ
+                <ChevronDown size={15} aria-hidden="true" style={{ transform: filterOpen ? 'rotate(180deg)' : 'none', transition: 'transform 150ms' }} />
+              </button>
+              {filterOpen && (
+                <div id="filter-panel" className="fold mt-1 p-4 space-y-3" style={{ border: '1px solid var(--line-print)' }}>
+                  <div>
+                    <span className="t-note font-semibold block mb-2" style={{ color: 'var(--ink-note)' }}>種類</span>
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="種類で絞り込む">
+                      {(['all', ...KIND_ORDER] as const).map((k) => (
+                        <button key={k} type="button" className="chip" data-on={kind === k} aria-pressed={kind === k} onClick={() => setKind(k)}>
+                          {k === 'all' ? `すべて ${projects.length}` : `${KIND_LABEL[k].jp} ${count(k)}`}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="t-note font-semibold block mb-2" style={{ color: 'var(--ink-note)' }}>担当範囲</span>
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="担当範囲で絞り込む">
+                      <button type="button" className="chip" data-on={scope === 'all'} aria-pressed={scope === 'all'} onClick={() => setScope('all')}>
+                        すべて
+                      </button>
+                      {scopesInUse.map((s) => (
+                        <button key={s} type="button" className="chip" data-on={scope === s} aria-pressed={scope === s} title={SCOPE_LABEL[s].hint} onClick={() => setScope(s)}>
+                          {SCOPE_LABEL[s].jp}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* conditions and count stay visible after the panel closes */}
+              {filtering && (
+                <p className="t-note mt-3 flex flex-wrap items-center gap-x-4" style={{ color: 'var(--ink-note)' }}>
+                  <span>
+                    抽出中：
+                    {kind !== 'all' && <>種類　{KIND_LABEL[kind as Kind].jp}</>}
+                    {kind !== 'all' && scope !== 'all' && '　/　'}
+                    {scope !== 'all' && <>担当範囲　{SCOPE_LABEL[scope as Scope].jp}</>}
+                    {(kind !== 'all' || scope !== 'all') && query.trim() !== '' && '　/　'}
+                    {query.trim() !== '' && <>「{query.trim()}」</>}
+                  </span>
+                  <button type="button" onClick={resetFilters} className="lnk font-semibold" style={{ minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+                    条件をすべて解除
+                  </button>
+                </p>
+              )}
+              <p aria-live="polite" className="t-note mt-2" style={{ color: 'var(--ink-note)' }}>
+                {filtering ? `${ordered.length}件一致` : `${projects.length}件`}
+              </p>
+
+              {/* stop control — the one switch for every film */}
+              {(reduceMotion ? playingId !== null : true) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (playingId !== null || !allPaused) registry.pauseAll();
+                    else registry.resumeAll();
+                  }}
+                  className="t-note font-semibold inline-flex items-center gap-2 mt-2"
+                  style={{ color: 'var(--ink)', minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                  aria-pressed={allPaused}
+                >
+                  {playingId !== null || !allPaused ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+                  {playingId !== null || !allPaused ? '映像をすべて停止' : '自動再生を許可'}
+                </button>
+              )}
+
+              {/* the index itself — mobile folds it behind one disclosure */}
+              <div className="mt-4 lg:hidden">
+                <button
+                  type="button"
+                  className="t-note font-semibold inline-flex items-center gap-2"
+                  style={{ color: 'var(--ink)', minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                  aria-expanded={indexOpen}
+                  aria-controls="plate-index"
+                  onClick={() => setIndexOpen((v) => !v)}
+                >
+                  {indexOpen ? '目次を閉じる' : '目次を開く'}
+                  <ChevronDown size={15} aria-hidden="true" style={{ transform: indexOpen ? 'rotate(180deg)' : 'none', transition: 'transform 150ms' }} />
+                </button>
+              </div>
+              <div id="plate-index" className={`${indexOpen ? '' : 'hidden'} lg:block`}>
+                {ordered.length === 0 ? (
+                  <p className="t-body py-10" style={{ color: 'var(--ink-note)' }}>
+                    この条件の作品はありません。
+                  </p>
+                ) : (
+                  <ul className="list-none p-0 m-0" style={{ borderTop: '1px solid var(--line-print)' }}>
+                    {ordered.map((p) => {
+                      const isSel = p.id === selected?.id;
+                      return (
+                        <li key={p.id} style={{ borderBottom: '1px solid var(--line-print)' }}>
+                          <button
+                            type="button"
+                            className="plate-index-row"
+                            data-selected={isSel}
+                            aria-current={isSel ? 'true' : undefined}
+                            onClick={() => selectWork(p)}
+                          >
+                            <span className="t-biblio" style={{ color: isSel ? 'var(--seigreen)' : 'var(--ink-note)' }}>
+                              {plateNo(p.plate)}
+                            </span>
+                            <span>
+                              <span className="row-title block text-[15px] font-medium leading-snug" style={{ color: 'var(--ink)' }}>
+                                {p.title}
+                                {isSel && <span className="sr-only">（表示中）</span>}
+                              </span>
+                              <span className="t-note block mt-0.5" style={{ color: 'var(--ink-note)', fontSize: 13 }}>
+                                {KIND_LABEL[p.kind].jp}{p.video ? '　映像' : ''}
+                              </span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                {/* a way to jump straight to what was chosen */}
+                <a
+                  href="#plate-stage"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    document.getElementById('plate-stage')?.scrollIntoView({ block: 'start' });
+                    stageHeadingRef.current?.focus({ preventScroll: true });
+                  }}
+                  className="lnk t-note inline-block mt-3"
+                >
+                  選んだ図版へ
+                </a>
+              </div>
+            </div>
+
+            {/* ------- the stage ------- */}
+            <div className="order-1 lg:order-2">
+              {selected ? (
+                <div id="plate-stage" className="plate-stage" key={selected.id}>
+                  <h3
+                    id="stage-title"
+                    ref={stageHeadingRef}
+                    tabIndex={-1}
+                    className="t-work-title"
+                    style={{ color: 'var(--ink)', outline: 'none' }}
+                  >
+                    {selected.title}
+                  </h3>
+                  <div className="mt-4">
+                    <figure className="m-0">
+                      <PlateMedia
+                        project={selected}
+                        mode={!touched && selected.id === INITIAL_PLATE_ID ? 'auto' : 'manual'}
+                        eager={selected.id === INITIAL_PLATE_ID}
+                      />
+                      {/* the caption band is sewn to the plate's lower edge */}
+                      <figcaption className="caption-band flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <Biblio project={selected} />
+                        <MediaNote project={selected} className="block" />
+                      </figcaption>
+                    </figure>
+                  </div>
+                  <div className="mt-6">
+                    {selected.designQuestion ? (
+                      <div className="question-block max-w-xl">
+                        <p className="t-question" style={{ color: 'var(--ink)' }}>
+                          {selected.designQuestion}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="t-body measure" style={{ color: 'var(--ink)' }}>
+                        {selected.summary}
+                      </p>
+                    )}
+                    <div className="mt-4">
+                      <DetailLink onClick={() => openLeafPage(selected)} />
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="py-16">
+                  <p className="t-body" style={{ color: 'var(--ink-note)' }}>
+                    条件に合う作品がありません。
+                  </p>
+                  <button type="button" onClick={resetFilters} className="lnk font-semibold mt-2" style={{ minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+                    条件をすべて解除
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+    </VideoControlContext.Provider>
   );
 };
 
-// the leaf — a page of the book. the overlay survives page-to-page navigation
-// so the outgoing page can turn away while the incoming one turns in behind it.
+// --- the leaf --------------------------------------------------------------
+// a work's own page. paper, printed composition: the question sits left in
+// his voice, the answer in evidence on the right, their tops aligned.
+// the plate keeps the same dimensions it had in the catalogue (spec v5)
+
+// the workflow as a printed diagram — numbered steps in ink, no signals
+const WorkflowPipeline: React.FC<{ steps: { label: string; note: string }[] }> = ({ steps }) => (
+  <ol className="list-none p-0 m-0">
+    {steps.map((s, i) => (
+      <li
+        key={s.label}
+        className="relative grid grid-cols-[32px_1fr] gap-3 items-start"
+        style={{ paddingBottom: i === steps.length - 1 ? 0 : 18 }}
+      >
+        {i < steps.length - 1 && (
+          <span
+            aria-hidden="true"
+            style={{
+              position: 'absolute', left: 15, top: 34, bottom: 0, width: 1,
+              background: 'var(--line-print)',
+            }}
+          />
+        )}
+        <span
+          aria-hidden="true"
+          className="t-biblio inline-flex items-center justify-center font-semibold"
+          style={{
+            width: 32, height: 32, borderRadius: '50%',
+            border: '1px solid var(--line-input)', color: 'var(--ink)',
+            background: 'var(--paper)',
+          }}
+        >
+          {i + 1}
+        </span>
+        <span>
+          <span className="block text-[15px] font-semibold" style={{ color: 'var(--ink)' }}>{s.label}</span>
+          <span className="t-note block mt-0.5" style={{ color: 'var(--ink-note)' }}>{s.note}</span>
+        </span>
+      </li>
+    ))}
+  </ol>
+);
+
+// the leaf's film uses the browser's own controls — every operation is on
+// the keyboard already, and seeking is the reader's to command
+const LeafMedia: React.FC<{ project: Project }> = ({ project }) => (
+  <figure className="m-0">
+    <div className="overflow-hidden relative plate-media-frame" style={{ aspectRatio: '16 / 9' }}>
+      {project.video ? (
+        <video
+          src={project.video}
+          poster={project.image}
+          controls
+          playsInline
+          preload="metadata"
+          className="block w-full h-full object-contain"
+          aria-label={`${project.title}の概念映像`}
+        />
+      ) : project.image ? (
+        <img src={project.image} alt="" loading="lazy" className="block w-full h-full object-contain" />
+      ) : (
+        <div className="w-full h-full flex items-center justify-center">
+          <span className="t-note" style={{ color: 'rgba(247,243,233,0.6)' }}>画面非公開</span>
+        </div>
+      )}
+    </div>
+    <figcaption className="caption-band flex flex-wrap items-center gap-x-4 gap-y-1">
+      <Biblio project={project} />
+      <MediaNote project={project} className="block" />
+    </figcaption>
+  </figure>
+);
+
 const LeafBody: React.FC<{
   project: Project;
   titleId?: string;
@@ -896,154 +921,142 @@ const LeafBody: React.FC<{
   openLeaf: (p: Project) => void;
 }> = ({ project, titleId, closeLeaf, openLeaf }) => {
   const idx = PLATE_ORDER.findIndex((p) => p.id === project.id);
-  const prevP = idx > 0 ? PLATE_ORDER[idx - 1] : null;
-  const nextP = idx < PLATE_ORDER.length - 1 ? PLATE_ORDER[idx + 1] : null;
+  const prev = idx > 0 ? PLATE_ORDER[idx - 1] : null;
+  const next = idx < PLATE_ORDER.length - 1 ? PLATE_ORDER[idx + 1] : null;
+
   return (
-    <>
-                <div className="px-4 md:px-8 lg:px-12 pt-7 md:pt-9 pb-10">
-            {/* chapter opening */}
-            <header className="max-w-3xl">
-              <p className="type-caption numeric flex flex-wrap items-center gap-x-3 gap-y-0.5" style={{ color: T.note }}>
-                <span className="font-medium" style={{ color: T.body }}>{plateNo(project.plate)}</span>
-                <span>{KIND_LABEL[project.kind].jp}</span>
-                <span>{project.period}</span>
-                {project.privateNote && (
-                  <span className="inline-flex items-center gap-1"><Lock size={11} aria-hidden="true" /> 画面非公開</span>
-                )}
-              </p>
-              <h3
-                id={titleId}
-                className="jp-display font-bold leading-snug mt-4"
-                style={{ fontSize: 'clamp(1.65rem, 4vw, 2.4rem)', color: T.ink, letterSpacing: '0.01em' }}
-              >
-                {project.title}
-              </h3>
-              <p className="mt-5 leading-[1.9]" style={{ color: T.body, fontSize: 'clamp(0.95rem, 1.4vw, 1.05rem)' }}>
-                {project.summary}
-              </p>
-            </header>
+    <div className="mx-auto" style={{ maxWidth: 1040, padding: '32px 24px 64px' }}>
+      {/* the four blocks in reading order — desktop places them in two
+          columns: text on the left axis, evidence on the right axis */}
+      <div className="lg:grid lg:grid-cols-[44%_1fr] lg:gap-x-[6%]">
+        <header className="lg:col-start-1 lg:row-start-1">
+          <h2 id={titleId} className="t-work-title" data-autofocus tabIndex={-1} style={{ color: 'var(--ink)', outline: 'none' }}>
+            {project.title}
+          </h2>
+          <p className="t-body mt-4" style={{ color: 'var(--ink)' }}>{project.role}</p>
+          <p className="t-note mt-4 measure" style={{ color: 'var(--ink-note)' }}>{project.summary}</p>
+        </header>
 
-            {/* the opening plate — the work's picture, wide as the page allows */}
-            {(project.video || project.image) && (
-              <div className="mt-8 md:mt-10 rounded-md overflow-hidden border" style={{ borderColor: T.lineSoft }}>
-                {project.video ? (
-                  <ModalMedia project={project} />
-                ) : (
-                  <figure className="w-full" style={{ background: T.media }}>
-                    <img src={project.image} alt={`${project.title}の制作物`} className="w-full aspect-video object-contain" />
-                  </figure>
-                )}
-              </div>
-            )}
+        <div className="mt-8 lg:mt-0 lg:col-start-2 lg:row-start-1">
+          <LeafMedia project={project} />
+        </div>
 
-            {/* scope — what he carried */}
-            <section
-              className="mt-9 md:mt-11 py-5 px-5 rounded-r-[5px]"
-              style={{ borderLeft: `3px solid ${T.accent}`, background: 'var(--color-accent-subtle)' }}
-            >
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
-                <span className="text-sm font-bold" style={{ color: T.accent }}>担当範囲　{SCOPE_LABEL[project.scope].jp}</span>
-                <span className="type-caption" style={{ color: T.body }}>{SCOPE_LABEL[project.scope].hint}</span>
-              </div>
-              <p className="text-[15px] leading-[1.8]" style={{ color: T.ink }}>{project.scopeNote}</p>
-              <p className="type-caption mt-2" style={{ color: T.body }}>{project.role}</p>
-            </section>
+        <div className="mt-10 lg:mt-12 lg:col-start-1 lg:row-start-2">
+          {project.designQuestion && (
+            <div className="question-block">
+              <p className="t-note font-semibold mb-2" style={{ color: 'var(--bengara)' }}>設計上の問い</p>
+              <p className="t-question" style={{ color: 'var(--ink)' }}>{project.designQuestion}</p>
+            </div>
+          )}
+          <div className="mt-8">
+            <h3 className="t-note font-semibold" style={{ color: 'var(--ink-note)' }}>担当範囲</h3>
+            <p className="t-body mt-2" style={{ color: 'var(--ink)' }}>{project.scopeNote}</p>
+          </div>
+          {project.privateNote && (
+            <p className="t-note mt-6 inline-flex items-start gap-1.5" style={{ color: 'var(--ink-note)' }}>
+              <Lock size={13} aria-hidden="true" style={{ marginTop: 4, flexShrink: 0 }} />
+              {project.privateNote}
+            </p>
+          )}
+        </div>
 
-            {/* the question the work answers — before the mechanism that answers it */}
-            {project.designQuestion && (
-              <section className="mt-9 md:mt-11 max-w-3xl">
-                <h4 className="text-sm font-bold mb-3" style={{ color: T.note }}>設計上の問い</h4>
-                <p className="jp-display font-medium leading-relaxed" style={{ fontSize: 'clamp(1.05rem, 2vw, 1.3rem)', color: T.ink }}>
-                  {project.designQuestion}
-                </p>
-              </section>
-            )}
-
-            {project.workflow && (
-              <section className="mt-9 md:mt-11">
-                <h4 className="text-sm font-bold mb-4" style={{ color: T.ink }}>仕組みとワークフロー</h4>
-                <WorkflowPipeline steps={project.workflow} />
-              </section>
-            )}
-
-            <section className="mt-9 md:mt-11 max-w-3xl">
-              <h4 className="text-sm font-bold mb-3" style={{ color: T.ink }}>やったこと</h4>
-              <ul className="space-y-3">
+        <div className="mt-10 lg:mt-12 lg:col-start-2 lg:row-start-2 space-y-10">
+          {project.workflow && project.workflow.length > 0 && (
+            <div>
+              <h3 className="t-note font-semibold mb-5" style={{ color: 'var(--ink-note)' }}>仕組みと工程</h3>
+              <WorkflowPipeline steps={project.workflow} />
+            </div>
+          )}
+          {project.highlights.length > 0 && (
+            <div>
+              <h3 className="t-note font-semibold mb-3" style={{ color: 'var(--ink-note)' }}>作り込んだところ</h3>
+              <ul className="list-none p-0 m-0 space-y-2.5">
                 {project.highlights.map((h) => (
-                  <li key={h} className="flex gap-3 text-[15px] leading-[1.8]" style={{ color: T.body }}>
-                    <span className="mt-[12px] shrink-0" style={{ background: T.accent, width: 10, height: 1.5 }} />
+                  <li key={h} className="t-body flex gap-2.5" style={{ color: 'var(--ink)' }}>
+                    <span aria-hidden="true" style={{ color: 'var(--seigreen)', flexShrink: 0 }}>—</span>
                     {h}
                   </li>
                 ))}
               </ul>
-            </section>
-
-            <section className="mt-9 md:mt-11">
-              <h4 className="text-sm font-bold mb-4" style={{ color: T.ink }}>使った技術</h4>
-              <dl className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            </div>
+          )}
+          {project.stack.length > 0 && (
+            <div>
+              <h3 className="t-note font-semibold mb-3" style={{ color: 'var(--ink-note)' }}>技術構成</h3>
+              <dl className="space-y-2">
                 {project.stack.map((g) => (
-                  <div key={g.label} className="pt-3 border-t" style={{ borderColor: T.lineSoft }}>
-                    <dt className="type-caption mb-1.5" style={{ color: T.note }}>{g.label}</dt>
-                    <dd className="text-[15px] leading-[1.8]" style={{ color: T.body }}>{g.items.join('、')}</dd>
+                  <div key={g.label} className="grid grid-cols-[7rem_1fr] gap-2 items-baseline">
+                    <dt className="t-note" style={{ color: 'var(--ink-note)' }}>{g.label}</dt>
+                    <dd className="t-body" style={{ color: 'var(--ink)', fontSize: 15 }}>{g.items.join('、')}</dd>
                   </div>
                 ))}
               </dl>
-            </section>
+            </div>
+          )}
+          {project.links.length > 0 && (
+            <div>
+              <h3 className="t-note font-semibold mb-3" style={{ color: 'var(--ink-note)' }}>公開先</h3>
+              <ul className="list-none p-0 m-0 space-y-1">
+                {project.links.map((l) => (
+                  <li key={l.href + l.label}>
+                    <a href={l.href} target="_blank" rel="noopener noreferrer" className="lnk text-[15px] font-medium inline-flex items-center gap-1">
+                      {l.label} <ArrowUpRight size={13} aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </div>
 
-            <footer className="mt-10 flex flex-wrap items-center gap-4 pt-5 border-t" style={{ borderColor: T.lineSoft }}>
-              {project.links.map((l) => (
-                <a
-                  key={l.href} href={l.href} target="_blank" rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-[15px] font-medium detail-link"
-                  style={{ color: T.accent, minHeight: 44 }}
-                >
-                  {l.label} <ArrowUpRight className="w-3.5 h-3.5" />
-                </a>
-              ))}
-              {project.privateNote && (
-                <span className="inline-flex items-center gap-2 type-caption" style={{ color: T.note }}><Lock size={13} /> {project.privateNote}</span>
-              )}
-            </footer>
-
-            {/* the next leaf invites the reading onward — colophon of the page */}
-            <nav className="mt-12 md:mt-16 grid sm:grid-cols-2 gap-3" aria-label="ほかの図版">
-              {prevP ? (
-                <button
-                  type="button"
-                  onClick={() => openLeaf(prevP)}
-                  className="text-left px-5 py-4 rounded-md border leaf-nav"
-                  style={{ borderColor: T.lineSoft, background: 'rgba(255,255,255,0.02)' }}
-                >
-                  <span className="type-caption" style={{ color: T.note }}>‹ 前の図版 {plateNo(prevP.plate)}</span>
-                  <span className="block mt-1.5 font-medium leading-snug" style={{ color: T.ink }}>{prevP.title}</span>
-                </button>
-              ) : <span />}
-              {nextP ? (
-                <button
-                  type="button"
-                  onClick={() => openLeaf(nextP)}
-                  className="text-right px-5 py-4 rounded-md border leaf-nav sm:col-start-2"
-                  style={{ borderColor: T.lineSoft, background: 'rgba(255,255,255,0.02)' }}
-                >
-                  <span className="type-caption" style={{ color: T.note }}>次の図版 {plateNo(nextP.plate)} ›</span>
-                  <span className="block mt-1.5 font-medium leading-snug" style={{ color: T.ink }}>{nextP.title}</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={closeLeaf}
-                  className="text-right px-5 py-4 rounded-md border leaf-nav sm:col-start-2"
-                  style={{ borderColor: T.lineSoft, background: 'rgba(255,255,255,0.02)' }}
-                >
-                  <span className="type-caption" style={{ color: T.note }}>最後の図版です</span>
-                  <span className="block mt-1.5 font-medium leading-snug" style={{ color: T.ink }}>実績一覧にもどる →</span>
-                </button>
-              )}
-            </nav>
-          </div>
-    </>
+      {/* turning onward — the book continues in both directions */}
+      <nav aria-label="前後の図版" className="mt-16 pt-8 grid gap-6 md:grid-cols-2" style={{ borderTop: '1px solid var(--line-print)' }}>
+        {prev ? (
+          <button
+            type="button"
+            onClick={() => openLeaf(prev)}
+            className="text-left group"
+            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+          >
+            <span className="t-note block" style={{ color: 'var(--ink-note)' }}>‹ 前の図版　{plateNo(prev.plate)}</span>
+            <span className="lnk block mt-1 text-[15px] font-semibold">{prev.title}</span>
+          </button>
+        ) : <span />}
+        {next ? (
+          <button
+            type="button"
+            onClick={() => openLeaf(next)}
+            className="text-left md:text-right group"
+            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+          >
+            <span className="t-note block" style={{ color: 'var(--ink-note)' }}>次の図版　{plateNo(next.plate)} ›</span>
+            <span className="lnk block mt-1 text-[15px] font-semibold">{next.title}</span>
+          </button>
+        ) : <span />}
+      </nav>
+      <div className="mt-8">
+        <button
+          type="button"
+          onClick={() => {
+            closeLeaf();
+            window.setTimeout(() => {
+              document.getElementById('contact')?.scrollIntoView({ behavior: 'auto' });
+            }, 500);
+          }}
+          className="lnk text-[15px] font-semibold"
+          style={{ minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+        >
+          この作品について連絡する
+        </button>
+      </div>
+    </div>
   );
 };
+
+// --- the leaf overlay: mechanics unchanged from spec v4 ---------------------
+// the new page never moves. the departing page alone turns, once, away from
+// the reader; at 90° the paper's edge vanishes. the endpaper is the night.
 
 const LeafOverlay: React.FC<{ project: Project }> = ({ project }) => {
   const panelRef = useRef<HTMLElement>(null);
@@ -1137,7 +1150,7 @@ const LeafOverlay: React.FC<{ project: Project }> = ({ project }) => {
     return () => window.removeEventListener('resize', measure);
   }, []);
 
-  // the endpaper — opening the book. a quiet sheet bears only the plate number,
+  // the endpaper — opening the book. the night bears only the plate number,
   // and turning it reveals the finished page beneath
   const [endpaper, setEndpaper] = useState(true);
   useEffect(() => {
@@ -1155,16 +1168,16 @@ const LeafOverlay: React.FC<{ project: Project }> = ({ project }) => {
     <div className="leaf-scene" ref={sceneRef as React.RefObject<HTMLDivElement>}>
       <div className="leaf-scrim" aria-hidden="true" onClick={closeLeaf} />
       {/* the book's furniture — running head and controls never turn with the paper */}
-      <div className="leaf-chrome">
+      <div className="leaf-chrome on-night">
         <button
           type="button"
           onClick={closeLeaf}
-          className="inline-flex items-center gap-1.5 text-sm font-medium detail-link"
-          style={{ color: T.body, minHeight: 44 }}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold"
+          style={{ color: 'var(--paper)', minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
         >
           <span aria-hidden="true">←</span> 実績にもどる
         </button>
-        <p className="type-caption numeric hidden sm:block" style={{ color: T.note }}>
+        <p className="t-biblio hidden sm:block" style={{ color: 'rgba(247,243,233,0.72)' }}>
           {plateNo(project.plate)} — 全{PLATE_ORDER.length}図版
         </p>
         <div className="flex items-center gap-1">
@@ -1174,8 +1187,8 @@ const LeafOverlay: React.FC<{ project: Project }> = ({ project }) => {
               onClick={() => openLeaf(prevC)}
               disabled={turning}
               aria-label={`前の図版、${prevC.title}`}
-              className="inline-flex items-center justify-center rounded detail-link"
-              style={{ color: T.body, minWidth: 44, minHeight: 44, fontSize: 18, opacity: turning ? 0.35 : 1 }}
+              className="inline-flex items-center justify-center"
+              style={{ color: 'var(--paper)', minWidth: 44, minHeight: 44, fontSize: 18, opacity: turning ? 0.35 : 1, background: 'none', border: 'none', cursor: 'pointer' }}
             >
               ‹
             </button>
@@ -1186,8 +1199,8 @@ const LeafOverlay: React.FC<{ project: Project }> = ({ project }) => {
               onClick={() => openLeaf(nextC)}
               disabled={turning}
               aria-label={`次の図版、${nextC.title}`}
-              className="inline-flex items-center justify-center rounded detail-link"
-              style={{ color: T.body, minWidth: 44, minHeight: 44, fontSize: 18, opacity: turning ? 0.35 : 1 }}
+              className="inline-flex items-center justify-center"
+              style={{ color: 'var(--paper)', minWidth: 44, minHeight: 44, fontSize: 18, opacity: turning ? 0.35 : 1, background: 'none', border: 'none', cursor: 'pointer' }}
             >
               ›
             </button>
@@ -1217,7 +1230,7 @@ const LeafOverlay: React.FC<{ project: Project }> = ({ project }) => {
         )}
         {endpaper && !ghost && (
           <div aria-hidden="true" className="leaf-page leaf-endpaper">
-            <span className="type-caption numeric" style={{ color: 'rgba(172,184,205,0.55)', fontSize: 15, letterSpacing: '0.3em' }}>
+            <span className="t-biblio" style={{ color: 'rgba(247,243,233,0.6)', fontSize: 15, letterSpacing: '0.3em' }}>
               {plateNo(project.plate)}
             </span>
           </div>
@@ -1227,464 +1240,137 @@ const LeafOverlay: React.FC<{ project: Project }> = ({ project }) => {
   );
 };
 
-// --- Work section ----------------------------------------------------------
-// the editorial sequence: one large plate, a complementary pair, then the
-// small plates — but only while nothing is filtered out. a filtered list
-// is a uniform search result (spec §7.5).
-
-const FEATURED_ID = 'w-vote';
-const PAIR_IDS = ['w-ai-news', 'p-yggdrasil'];
-
-const Work: React.FC<{ leafOpen: boolean }> = ({ leafOpen }) => {
-  const [kind, setKind] = useState<'all' | Kind>('all');
-  const [scope, setScope] = useState<'all' | Scope>('all');
-  const [visible, setVisible] = useState(9);
-  const [allPaused, setAllPaused] = useState(false);
-  const [playingId, setPlayingId] = useState<string | null>(null);
-  const [filterOpen, setFilterOpen] = useState(false);
-  const openLeafPage = useCallback((p: Project) => navigate(`/work/${p.id}`, true), []);
-  const [stoppedIds, setStoppedIds] = useState<ReadonlySet<string>>(new Set());
-  const [autoConsumedIds, setAutoConsumedIds] = useState<ReadonlySet<string>>(new Set());
-  const reduceMotion = useReducedMotion();
-
-  useEffect(() => setVisible(9), [kind, scope]);
-
-  // opening a leaf stills every plate behind it, and closing never resumes them
-  useEffect(() => {
-    if (leafOpen) setPlayingId(null);
-  }, [leafOpen]);
-
-  const registry = useMemo<VideoRegistry>(
-    () => ({
-      allPaused,
-      pauseAll: () => { setAllPaused(true); setPlayingId(null); },
-      resumeAll: () => setAllPaused(false),
-      playingId,
-      requestPlay: (id) => setPlayingId(id),
-      releasePlay: (id) => setPlayingId((cur) => (cur === id ? null : cur)),
-      modalOpen: leafOpen,
-      stoppedIds,
-      markStopped: (id) => setStoppedIds((s) => new Set(s).add(id)),
-      clearStopped: (id) => setStoppedIds((s) => { const n = new Set(s); n.delete(id); return n; }),
-      autoConsumedIds,
-      consumeAuto: (id) => setAutoConsumedIds((s) => new Set(s).add(id)),
-    }),
-    [allPaused, playingId, leafOpen, stoppedIds, autoConsumedIds],
-  );
-
-  const filtered = useMemo(
-    () => projects.filter((p) => (kind === 'all' || p.kind === kind) && (scope === 'all' || p.scope === scope)),
-    [kind, scope],
-  );
-  // catalogue order is the fixed plate order, not the data file order
-  const ordered = useMemo(() => [...filtered].sort((a, b) => a.plate - b.plate), [filtered]);
-  const featuredCandidate = ordered.find((p) => p.id === FEATURED_ID);
-  const pairCandidates = PAIR_IDS.map((id) => ordered.find((p) => p.id === id)).filter(Boolean) as Project[];
-  // the editorial sequence exists only while every selected work does —
-  // otherwise the same array is shown in the same small voice, no substitutes
-  const editorial = kind === 'all' && scope === 'all' && Boolean(featuredCandidate) && pairCandidates.length === 2;
-  const featured = editorial ? featuredCandidate : undefined;
-  const pair = editorial ? pairCandidates : [];
-  // editorial first page: 1 large + 2 pair + 6 small = 9; more pages flow on
-  const smallAll = useMemo(
-    () => ordered.filter((p) => p.id !== FEATURED_ID && !PAIR_IDS.includes(p.id)),
-    [ordered],
-  );
-  const smallVisible = editorial
-    ? smallAll.slice(0, Math.max(0, visible - 3))
-    : ordered.slice(0, visible);
-  const totalShown = editorial
-    ? 1 + pair.length + smallVisible.length
-    : smallVisible.length;
-
-  const scopesInUse = useMemo(() => Array.from(new Set(projects.map((p) => p.scope))) as Scope[], []);
-  const count = (k: Kind) => projects.filter((p) => p.kind === k).length;
-  const videoCount = useMemo(() => projects.filter((p) => Boolean(p.video)).length, []);
-  const filtering = kind !== 'all' || scope !== 'all';
-
-  const disclosureRef = useRef<HTMLButtonElement>(null);
-
-  const resetFilters = () => {
-    setKind('all');
-    setScope('all');
-    // return the reader to a visible filter control — the disclosure below PC,
-    // the first choice otherwise (spec §7.4.6)
-    requestAnimationFrame(() => {
-      const disclosure = disclosureRef.current;
-      if (disclosure && disclosure.offsetParent !== null) {
-        disclosure.focus();
-      } else {
-        document.querySelector<HTMLElement>('#filter-panel .filter-choice')?.focus();
-      }
-    });
-  };
-
-  const filterGroups = (
-    <>
-      <div className="flex flex-wrap items-baseline gap-x-2">
-        <span className="type-caption font-medium inline-block w-[6em] shrink-0" style={{ color: T.note }}>種類</span>
-        <div className="flex flex-wrap" role="group" aria-label="種類で絞り込む">
-          {(['all', ...KIND_ORDER] as const).map((k) => {
-            const selected = kind === k;
-            return (
-              <button key={k} type="button" onClick={() => setKind(k)} aria-pressed={selected} className="filter-choice">
-                {selected && <Check size={13} aria-hidden="true" />}
-                {k === 'all' ? `すべて ${projects.length}` : `${KIND_LABEL[k].jp} ${count(k)}`}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div className="flex flex-wrap items-baseline gap-x-2 mt-1">
-        <span className="type-caption font-medium inline-block w-[6em] shrink-0" style={{ color: T.note }}>担当範囲</span>
-        <div className="flex flex-wrap" role="group" aria-label="担当範囲で絞り込む">
-          <button type="button" onClick={() => setScope('all')} aria-pressed={scope === 'all'} className="filter-choice">
-            {scope === 'all' && <Check size={13} aria-hidden="true" />}
-            すべて
-          </button>
-          {scopesInUse.map((s) => {
-            const selected = scope === s;
-            return (
-              <button key={s} type="button" onClick={() => setScope(s)} aria-pressed={selected} title={SCOPE_LABEL[s].hint} className="filter-choice">
-                {selected && <Check size={13} aria-hidden="true" />}
-                {SCOPE_LABEL[s].jp}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </>
-  );
-
-  return (
-    <VideoControlContext.Provider value={registry}>
-      <section id="work" className="w-full scroll-mt-20 pt-8 md:pt-12 lg:pt-16 pb-8 md:pb-10 lg:pb-12" style={{ background: 'rgba(11,13,17,0.78)' }}>
-        <div className="catalogue-frame">
-          <div className="text-measure">
-            <Reveal className="mb-6">
-              <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                <h2 className="type-section">実績</h2>
-                <span className="text-base numeric" style={{ color: T.note }}>
-                  {projects.length}件　うち映像{videoCount}件
-                </span>
-                {/* PC: the stop control shares the heading row — no dedicated line (review3) */}
-                {(reduceMotion ? playingId !== null : true) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (playingId !== null || !allPaused) registry.pauseAll();
-                      else registry.resumeAll();
-                    }}
-                    className="hidden lg:inline-flex ml-auto items-center gap-2 text-sm font-medium detail-link self-center"
-                    style={{ color: T.body, minHeight: 44 }}
-                    aria-pressed={allPaused}
-                  >
-                    {playingId !== null || !allPaused ? <Pause size={14} /> : <Play size={14} />}
-                    {playingId !== null || !allPaused ? '動画をすべて停止' : '自動再生を許可'}
-                  </button>
-                )}
-              </div>
-              <p className="type-caption mt-2 max-w-2xl" style={{ color: T.note }}>
-                業務は匿名で掲載。映像はすべてイメージです。
-              </p>
-            </Reveal>
-
-            {/* controls — text and underline on PC, folded into one disclosure on SP */}
-            <Reveal delay={0.05} className="mb-5">
-              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-                <button
-                  type="button"
-                  ref={disclosureRef}
-                  className="lg:hidden inline-flex items-center gap-2 text-[15px] font-medium"
-                  style={{ color: T.ink, minHeight: 44 }}
-                  aria-expanded={filterOpen}
-                  aria-controls="filter-panel"
-                  onClick={() => setFilterOpen((v) => !v)}
-                >
-                  {filterOpen ? '絞り込みを閉じる' : '絞り込みを開く'}
-                  <ChevronDown className="w-4 h-4" style={{ transform: filterOpen ? 'rotate(180deg)' : 'none', transition: 'transform 180ms' }} />
-                </button>
-                <span className="hidden lg:block" />
-                {/* two separate facts: the autoplay ban and the playing manual video.
-                    while anything plays by hand this control always stops it first;
-                    the ban never lifts itself, and reduced motion never shows the grant */}
-                {(reduceMotion ? playingId !== null : true) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (playingId !== null || !allPaused) registry.pauseAll();
-                      else registry.resumeAll();
-                    }}
-                    className="lg:hidden inline-flex items-center gap-2 text-sm font-medium detail-link"
-                    style={{ color: T.body, minHeight: 44 }}
-                    aria-pressed={allPaused}
-                  >
-                    {playingId !== null || !allPaused ? <Pause size={14} /> : <Play size={14} />}
-                    {playingId !== null || !allPaused ? '動画をすべて停止' : '自動再生を許可'}
-                  </button>
-                )}
-              </div>
-              <div id="filter-panel" className={filterOpen ? 'mt-2' : 'mt-2 hidden lg:block'}>
-                {filterGroups}
-              </div>
-              {/* active conditions stay visible even with the panel closed (spec §7.4) */}
-              {filtering && (
-                <p className="type-caption mt-2 flex flex-wrap items-center gap-x-4" style={{ color: T.note }}>
-                  <span>
-                    抽出中：{kind !== 'all' && <>種類　{KIND_LABEL[kind as Kind].jp}</>}
-                    {kind !== 'all' && scope !== 'all' && '　/　'}
-                    {scope !== 'all' && <>担当範囲　{SCOPE_LABEL[scope as Scope].jp}</>}
-                  </span>
-                  <button type="button" onClick={resetFilters} className="detail-link font-medium" style={{ color: T.accent, minHeight: 44 }}>
-                    条件を解除
-                  </button>
-                </p>
-              )}
-              <p aria-live="polite" className="type-caption mt-3" style={{ color: T.note }}>
-                {filtering
-                  ? `${ordered.length}件一致　うち${totalShown}件を表示`
-                  : `${projects.length}件中${totalShown}件を表示`}
-              </p>
-            </Reveal>
-          </div>
-
-          {ordered.length === 0 ? (
-            <div className="text-measure py-16 space-y-4">
-              <p className="type-body" style={{ color: T.muted }}>
-                この条件の作品はありません。上の「条件を解除」で全件に戻れます。
-              </p>
-            </div>
-          ) : editorial && featured ? (
-            <>
-              {/* one large plate */}
-              <div className="text-measure">
-                <LargePlate project={featured} onOpen={openLeafPage} />
-              </div>
-
-              {/* the complementary pair */}
-              {pair.length > 0 && (
-                <div className="text-measure">
-                <ul
-                  className="grid gap-x-6 gap-y-10 md:grid-cols-2 list-none p-0"
-                  style={{ marginTop: 'var(--catalogue-break)' }}
-                >
-                  {pair.map((p) => (
-                    <li key={p.id}>
-                      <PairPlate project={p} onOpen={openLeafPage} />
-                    </li>
-                  ))}
-                </ul>
-                </div>
-              )}
-
-              {/* the small plates — the rows continue across pages */}
-              {smallVisible.length > 0 && (
-                <div className="text-measure">
-                <ul
-                  className="grid gap-x-6 gap-y-10 md:gap-y-12 sm:grid-cols-2 lg:grid-cols-3 list-none p-0"
-                  style={{ marginTop: 'var(--catalogue-break)' }}
-                >
-                  {smallVisible.map((p) => (
-                    <li key={p.id}>
-                      <SmallPlate project={p} onOpen={openLeafPage} />
-                    </li>
-                  ))}
-                </ul>
-                </div>
-              )}
-            </>
-          ) : (
-            /* filtered — every work in the same small voice */
-            <div className="text-measure">
-            <ul className="grid gap-x-6 gap-y-10 md:gap-y-12 sm:grid-cols-2 lg:grid-cols-3 list-none p-0">
-              {smallVisible.map((p) => (
-                <li key={p.id}>
-                  <SmallPlate project={p} onOpen={openLeafPage} />
-                </li>
-              ))}
-            </ul>
-            </div>
-          )}
-
-          {ordered.length > totalShown && (
-            <div className="text-measure flex justify-center">
-              <button
-                type="button"
-                onClick={() => {
-                  const before = totalShown;
-                  setVisible((v) => v + 9);
-                  // hand the reader the first newly revealed entry — this control may disappear
-                  requestAnimationFrame(() => {
-                    const buttons = document.querySelectorAll('#work article button.detail-open');
-                    const target = buttons[before] as HTMLElement | undefined;
-                    if (target) {
-                      target.focus({ preventScroll: true });
-                      target.scrollIntoView({ block: 'nearest' });
-                    }
-                  });
-                }}
-                className="mt-12 inline-flex items-center gap-2 px-6 rounded-[5px] border text-sm font-medium transition-colors hover:border-[var(--color-line-strong)]"
-                style={{ minHeight: 48, borderColor: T.edge, color: T.ink, background: 'transparent', transitionDuration: 'var(--duration-fast)' }}
-              >
-                もっと見る（残り {ordered.length - totalShown} 件）
-                <ChevronDown className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-        </div>
-      </section>
-    </VideoControlContext.Provider>
-  );
-};
-
-// --- AI ---
+// --- AIとの歩み --------------------------------------------------------------
+// the opening fact is his own: a report of "done" that was never run.
+// the record beneath it is that incident, set in the same type the leaves
+// use — roles on the left, what was handed over on the right, and the
+// re-check path marked in bengara (spec v5 §「できました」の後を見せる)
 
 const AISection = () => (
-  <section id="ai" className="scroll-mt-20 relative pt-8 md:pt-10 lg:pt-14 pb-8 md:pb-10 lg:pb-12" style={{ background: 'rgba(19,23,30,0.74)', borderTop: `1px solid ${T.lineSoft}` }}>
-    <div className="catalogue-frame"><div className="text-measure">
-      <Reveal>
-        <header className="mb-12 max-w-3xl">
-          <h2 className="type-section">AIとの歩み</h2>
-          <p className="type-body mt-4" style={{ color: T.body }}>
+  <section id="ai" className="paper" style={{ padding: '96px 0', borderTop: '1px solid var(--line-print)' }}>
+    <div className="mx-auto" style={{ maxWidth: 'var(--canvas)', padding: '0 var(--gutter)' }}>
+      <div className="lg:grid lg:grid-cols-[384px_minmax(0,1fr)] lg:gap-12">
+        <div>
+          <h2 className="t-section">AIとの歩み</h2>
+          <p className="t-body measure mt-5" style={{ color: 'var(--ink)' }}>
             答えの精度がまだ低かった頃から、生成AIを仕事に取り入れてきました。
             いまは毎日、複数のAIに役割を分けて開発しています。
-            新しいモデルやツールが出たら、できるだけその日のうちに公式の情報を読んで試し、社内にも共有しています。
           </p>
-          <p className="type-caption mt-4" style={{ color: T.note }}>
+          <p className="t-note mt-4" style={{ color: 'var(--ink-note)' }}>
             生成AIの利用は約3年。10以上のAIサービスを使い分け、AIの動作を確認する自作のフックは75以上。
           </p>
-        </header>
-      </Reveal>
+        </div>
 
-      {/* how the work is walked — the method is the opening of the journey,
-          documented here rather than shouted at the door */}
-      <div className="mb-12 md:mb-14">
-        <h3 className="text-xl font-medium jp-display mb-5" style={{ color: T.ink }}>開発の進め方</h3>
-        <div className="max-w-2xl">
-          <p className="text-lg md:text-xl font-medium jp-display leading-relaxed" style={{ color: T.ink }}>
-            作る役と、確かめる役を、分ける。
+        <div className="mt-10 lg:mt-0">
+          {/* the incident, in his own words — then the shape of what he does about it */}
+          <p className="t-question measure" style={{ color: 'var(--ink)' }}>
+            AIが実際には実行していない作業を「完了」と報告したことがありました。
           </p>
-          <p className="type-body mt-4" style={{ color: T.body }}>
-            実装はAIが分担し、最後に判断するのは私です。AIの完了報告を実行記録と照らし合わせ、必要なら実装に戻します。
+          <p className="t-body measure mt-4" style={{ color: 'var(--ink)' }}>
+            それ以来、報告を実行記録と照らし合わせる仕組みを毎日使っています。
+            同じAIに自分の作ったものを確かめさせない——作る役と確かめる役を分けるのが基本です。
           </p>
-        </div>
-        <div className="mt-8 md:mt-9">
-          <LoopDiagram />
-        </div>
-      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10">
-        <div className="lg:col-span-5">
-          <Reveal>
-            <h3 className="text-xl font-medium mb-7 jp-display" style={{ color: T.ink }}>これまで</h3>
-            <ol className="relative border-l pl-6 space-y-6" style={{ borderColor: T.line }}>
-              {aiTimeline.map((t, i) => {
-                const latest = i === aiTimeline.length - 1;
-                return (
-                  <li
-                    key={t.when + t.text} className="relative"
-                  >
-                    <span
-                      className="absolute rounded-full"
-                      style={{
-                        left: -6 - 20 - 1,
-                        marginLeft: -14,
-                        top: 7,
-                        width: 8,
-                        height: 8,
-                        background: latest ? T.accent : T.panel,
-                        border: `2px solid ${latest ? T.accent : T.lineStrong}`,
-                      }}
-                    />
-                    <div className="md:grid md:grid-cols-[auto_minmax(0,1fr)] md:gap-x-4 md:items-baseline">
-                      <p className="text-sm font-medium numeric" style={{ color: latest ? T.accent : T.note }}>{t.when}</p>
-                      <p className="mt-1 md:mt-0 text-base leading-[1.7]" style={{ color: T.body }}>{t.text}</p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          </Reveal>
-        </div>
-
-        <div className="lg:col-span-7 space-y-12">
-          <div>
-            <Reveal><h3 className="text-xl font-medium mb-6 jp-display" style={{ color: T.ink }}>AIとの働き方</h3></Reveal>
-            <div className="space-y-7">
-              {aiPractices.map((p, i) => {
-                // the cross-checking practice is where AL's own judgment is visible —
-                // give it air and a stronger first line (spec §9.1)
-                const isJudgment = p.title.includes('確かめる');
-                return (
-                  <Reveal key={p.title} delay={i * 0.12}>
-                    <div
-                      className={i > 0 ? 'pt-7 border-t' : ''}
-                      style={{ borderColor: T.lineSoft, paddingBlock: isJudgment ? '24px' : undefined, marginBlock: isJudgment ? '-12px' : undefined }}
-                    >
-                      <h4 className="text-xl font-medium mb-2 jp-display" style={{ color: T.ink }}>{p.title}</h4>
-                      <p className="text-[15px] leading-[1.8] max-w-2xl" style={{ color: T.body }}>
-                        {isJudgment ? (
-                          <>
-                            <span className="block text-base font-medium mb-1" style={{ color: T.ink }}>
-                              AIが実際には実行していない作業を「完了」と報告したことがありました。
-                            </span>
-                            それ以来、報告を実行記録と照らし合わせる仕組みを毎日使っています。
-                          </>
-                        ) : (
-                          p.text
-                        )}
-                      </p>
-                    </div>
-                  </Reveal>
-                );
-              })}
+          {/* the verification record — how a piece of work actually closes */}
+          <div className="vrecord mt-10" aria-label="確認の記録の例">
+            <div className="vrecord-row">
+              <span className="t-note font-semibold" style={{ color: 'var(--ink-note)' }}>ALが決める条件</span>
+              <span className="t-body" style={{ color: 'var(--ink)' }}>
+                何が起きたら正しくて、何が起きたら間違いかを、実装の前に決めます。
+              </span>
+            </div>
+            <div className="vrecord-row">
+              <span className="t-note font-semibold" style={{ color: 'var(--ink-note)' }}>調べる役</span>
+              <span className="t-body" style={{ color: 'var(--ink)' }}>
+                失敗しうるパターンを洗い出し、確かめるべき条件を挙げます。
+              </span>
+            </div>
+            <div className="vrecord-row">
+              <span className="t-note font-semibold" style={{ color: 'var(--ink-note)' }}>作る役</span>
+              <span className="t-body" style={{ color: 'var(--ink)' }}>
+                実装し、完了を報告します。<span style={{ color: 'var(--ink-note)' }}>——あるとき、実行していない作業が「完了」と報告されました。</span>
+              </span>
+            </div>
+            <div className="vrecord-row">
+              <span className="t-note font-semibold" style={{ color: 'var(--ink-note)' }}>確かめる役</span>
+              <span className="t-body" style={{ color: 'var(--ink)' }}>
+                作る役とは別のAIが、同じ条件で実行します。報告ではなく記録を見ます。
+              </span>
+            </div>
+            <div className="vrecord-row">
+              <span className="t-note font-semibold" style={{ color: 'var(--ink-note)' }}>ALが照合する</span>
+              <span className="t-body" style={{ color: 'var(--ink)' }}>
+                報告と実行記録がずれていたら、<span className="recheck-mark">再確認</span>——作る役へ戻します。
+                直った後も、ずれていた記録は残します。
+              </span>
             </div>
           </div>
+          <p className="t-note mt-3" style={{ color: 'var(--ink-note)' }}>
+            実行記録は非公開の業務に紐づくため掲載していません。仕組み自体は公開している図版（devin-harnessなど）で読めます。
+          </p>
 
-          <div>
-            <Reveal><h3 className="text-xl font-medium mb-4 jp-display" style={{ color: T.ink }}>使い分けているAI</h3></Reveal>
-            <ul>
-              {aiServices.map((s) => (
-                <li
-                  key={s.name}
-                  className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5 py-3 border-b"
-                  style={{ borderColor: T.lineSoft }}
-                >
-                  <span className="text-base font-medium" style={{ color: T.ink }}>{s.name}</span>
-                  <span className="type-caption" style={{ color: T.note }}>{s.note}</span>
-                </li>
-              ))}
-            </ul>
+          {/* the journey so far */}
+          <h3 className="t-work-title mt-14" style={{ color: 'var(--ink)', fontSize: 24 }}>これまで</h3>
+          <ol className="list-none p-0 m-0 mt-6">
+            {aiTimeline.map((t) => (
+              <li key={t.when + t.text} className="grid grid-cols-[5.5rem_1fr] gap-3 items-baseline py-2.5" style={{ borderBottom: '1px solid var(--line-print)' }}>
+                <span className="t-biblio" style={{ color: 'var(--ink-note)' }}>{t.when}</span>
+                <span className="t-body" style={{ color: 'var(--ink)', fontSize: 15, lineHeight: 27 }}>{t.text}</span>
+              </li>
+            ))}
+          </ol>
+
+          {/* how he works with them */}
+          <h3 className="t-work-title mt-14" style={{ color: 'var(--ink)', fontSize: 24 }}>AIとの働き方</h3>
+          <div className="mt-4">
+            {aiPractices.map((p) => (
+              <div key={p.title} className="py-5" style={{ borderBottom: '1px solid var(--line-print)' }}>
+                <h4 className="t-signature" style={{ color: 'var(--ink)' }}>{p.title}</h4>
+                <p className="t-body measure mt-2" style={{ color: 'var(--ink)', fontSize: 15, lineHeight: 28 }}>
+                  {p.text}
+                </p>
+              </div>
+            ))}
           </div>
 
-          <Reveal>
-            <a
-              href={X_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-between gap-4 rounded-lg border p-5 transition-colors hover:border-[var(--color-line-strong)]"
-              style={{ borderColor: T.line, background: T.bg, transitionDuration: 'var(--duration-fast)' }}
-            >
-              <span className="flex items-center gap-4">
-                <span className="w-10 h-10 rounded-full border flex items-center justify-center shrink-0" style={{ borderColor: T.lineStrong, color: T.ink, background: T.panel }}>
-                  <XLogo />
-                </span>
-                <span>
-                  <span className="block text-[15px] font-medium" style={{ color: T.ink }}>@Kagura_AL_AI</span>
-                  <span className="type-caption block mt-0.5" style={{ color: T.note }}>個人開発の記録、AIやAIサービスを実際に使った感想と、その本質を発信しています</span>
+          {/* the instruments */}
+          <h3 className="t-work-title mt-14" style={{ color: 'var(--ink)', fontSize: 24 }}>使い分けているAI</h3>
+          <ul className="list-none p-0 m-0 mt-4">
+            {aiServices.map((s) => (
+              <li key={s.name} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5 py-3" style={{ borderBottom: '1px solid var(--line-print)' }}>
+                <span className="text-[15px] font-semibold" style={{ color: 'var(--ink)' }}>{s.name}</span>
+                <span className="t-note" style={{ color: 'var(--ink-note)' }}>{s.note}</span>
+              </li>
+            ))}
+          </ul>
+
+          <a
+            href={X_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-between gap-4 mt-10 p-5"
+            style={{ border: '1px solid var(--line-input)', textDecoration: 'none', color: 'var(--ink)' }}
+          >
+            <span className="flex items-center gap-4">
+              <span className="w-10 h-10 flex items-center justify-center shrink-0" style={{ border: '1px solid var(--line-input)' }}>
+                <XLogo />
+              </span>
+              <span>
+                <span className="block text-[15px] font-semibold">@Kagura_AL_AI</span>
+                <span className="t-note block mt-0.5" style={{ color: 'var(--ink-note)' }}>
+                  個人開発の記録、AIサービスを実際に使った感想とその本質を発信しています
                 </span>
               </span>
-              <ArrowUpRight className="w-4 h-4 shrink-0" style={{ color: T.accent }} />
-            </a>
-          </Reveal>
+            </span>
+            <ArrowUpRight size={16} className="shrink-0" style={{ color: 'var(--seigreen)' }} />
+          </a>
         </div>
       </div>
-    </div>
     </div>
   </section>
 );
 
-// --- About ---
+// --- 私について ---------------------------------------------------------------
 
 const SKILL_GROUPS: [string, string][] = [
   ['開発言語', 'TypeScript、JavaScript'],
@@ -1696,12 +1382,12 @@ const SKILL_GROUPS: [string, string][] = [
 ];
 
 const About = () => (
-  <section id="about" className="scroll-mt-20 pt-8 md:pt-10 lg:pt-14 pb-8 md:pb-10 lg:pb-12" style={{ background: 'rgba(11,13,17,0.78)' }}>
-    <div className="catalogue-frame"><div className="text-measure grid grid-cols-1 lg:grid-cols-12 gap-12">
-      <div className="lg:col-span-5">
-        <Reveal><h2 className="type-section mb-9">私について</h2></Reveal>
-        <Reveal delay={0.1}>
-          <dl className="space-y-4 border-t pt-7" style={{ borderColor: T.line }}>
+  <section id="about" className="paper" style={{ padding: '96px 0', borderTop: '1px solid var(--line-print)' }}>
+    <div className="mx-auto" style={{ maxWidth: 'var(--canvas)', padding: '0 var(--gutter)' }}>
+      <div className="lg:grid lg:grid-cols-[384px_minmax(0,1fr)] lg:gap-12">
+        <div>
+          <h2 className="t-section">私について</h2>
+          <dl className="mt-8 space-y-3.5">
             {[
               ['名前', 'AL'],
               ['年齢', '22'],
@@ -1710,53 +1396,45 @@ const About = () => (
               ['言語', '日本語・英語（英検準1級）'],
               ['趣味', 'FPS、スポーツ観戦、映画、アウトドア'],
             ].map(([k, v]) => (
-              <div key={k} className="grid grid-cols-[5rem_1fr] gap-2 items-baseline">
-                <dt className="type-caption font-medium" style={{ color: T.note }}>{k}</dt>
-                <dd className="text-[15px]" style={{ color: T.ink }}>{v}</dd>
+              <div key={k} className="grid grid-cols-[4.5rem_1fr] gap-2 items-baseline">
+                <dt className="t-note font-semibold" style={{ color: 'var(--ink-note)' }}>{k}</dt>
+                <dd className="text-[15px]" style={{ color: 'var(--ink)' }}>{v}</dd>
               </div>
             ))}
           </dl>
-        </Reveal>
-
-        <Reveal delay={0.15}>
-          <h3 className="text-base font-bold mt-10 mb-4" style={{ color: T.ink }}>スキル</h3>
-          <dl className="space-y-3">
+          <h3 className="t-note font-semibold mt-10 mb-3" style={{ color: 'var(--ink-note)' }}>スキル</h3>
+          <dl className="space-y-2.5">
             {SKILL_GROUPS.map(([k, v]) => (
-              <div key={k} className="grid grid-cols-[5.5rem_1fr] gap-2 items-baseline">
-                <dt className="type-caption font-medium" style={{ color: T.note }}>{k}</dt>
-                <dd className="text-[15px]" style={{ color: T.ink }}>{v}</dd>
+              <div key={k} className="grid grid-cols-[4.5rem_1fr] gap-2 items-baseline">
+                <dt className="t-note" style={{ color: 'var(--ink-note)' }}>{k}</dt>
+                <dd className="text-[15px]" style={{ color: 'var(--ink)' }}>{v}</dd>
               </div>
             ))}
           </dl>
-        </Reveal>
-      </div>
+        </div>
 
-      <div className="lg:col-span-7 lg:pt-24">
-        <div className="space-y-10">
-          <Reveal delay={0.1}>
-            <div className="space-y-4">
-              <h3 className="text-base font-bold pb-2 border-b" style={{ color: T.ink, borderColor: T.line }}>日本語</h3>
-              <p className="type-body leading-[1.9]" style={{ color: T.body, maxWidth: '40em' }}>
-                AI×エンジニアのオンラインスクールで学び、Web制作の仕事から始めました。いまはWebサービス運営会社に業務委託のAIエンジニアとして所属しています。社内で使うWebアプリや業務を自動化する仕組みを作り、組織への生成AI活用の導入も進めています。AIに任せた部分が本当に正しいかを確かめる仕組みづくりを大切にしています。
-              </p>
-            </div>
-          </Reveal>
-          <Reveal delay={0.2}>
-            <div className="space-y-4">
-              <h3 className="text-base font-bold pb-2 border-b" style={{ color: T.ink, borderColor: T.line }}>English</h3>
-              <p className="type-body leading-[1.9] text-[15px]" style={{ color: T.note, maxWidth: '42em' }}>
-                I learned at an AI-and-engineering online school and started out in web production. Today I work as a contract AI engineer at a company that runs web services, building internal web apps and automation systems and helping the organization adopt generative AI. I care most about checking that what the AI says it did is what it actually did.
-              </p>
-            </div>
-          </Reveal>
+        <div className="mt-10 lg:mt-1 space-y-10">
+          <div>
+            <h3 className="t-note font-semibold pb-2" style={{ color: 'var(--ink-note)', borderBottom: '1px solid var(--line-print)' }}>日本語</h3>
+            <p className="t-body measure mt-4" style={{ color: 'var(--ink)' }}>
+              AI×エンジニアのオンラインスクールで学び、Web制作の仕事から始めました。いまはWebサービス運営会社に業務委託のAIエンジニアとして所属しています。社内で使うWebアプリや業務を自動化する仕組みを作り、組織への生成AI活用の導入も進めています。AIに任せた部分が本当に正しいかを確かめる仕組みづくりを大切にしています。
+            </p>
+          </div>
+          <div>
+            <h3 className="t-note font-semibold pb-2" style={{ color: 'var(--ink-note)', borderBottom: '1px solid var(--line-print)' }}>English</h3>
+            <p className="t-body mt-4" style={{ color: 'var(--ink-note)', maxWidth: '42em', fontSize: 15, lineHeight: 28 }}>
+              I learned at an AI-and-engineering online school and started out in web production. Today I work as a contract AI engineer at a company that runs web services, building internal web apps and automation systems and helping the organization adopt generative AI. I care most about checking that what the AI says it did is what it actually did.
+            </p>
+          </div>
         </div>
       </div>
-    </div>
     </div>
   </section>
 );
 
-// --- Contact ---
+// --- お問い合わせ -------------------------------------------------------------
+// printed form discipline: labels always visible, 1px ink borders, errors
+// carry their reasons, the paper never ends before the answer (spec v5)
 
 const Contact = () => {
   const endpoint = import.meta.env.VITE_FORMSPREE_ENDPOINT?.trim();
@@ -1786,115 +1464,132 @@ const Contact = () => {
       form.reset();
       setMsg({ type: 'success', text: 'メッセージを送信しました。折り返しご連絡します。' });
     } catch {
-      setMsg({ type: 'error', text: '送信できませんでした。入力内容を確認して、もう一度お試しください。' });
+      setMsg({ type: 'error', text: '送信できませんでした。入力内容は残っています。もう一度お試しください。' });
     } finally {
       setSending(false);
     }
   };
 
-  const fieldStyle: React.CSSProperties = {
-    width: '100%',
-    minHeight: 48,
-    padding: '12px 14px',
-    border: `1px solid ${T.edge}`,
-    borderRadius: 5,
-    background: T.panelSubtle,
-    color: T.ink,
-    font: 'inherit',
-    fontSize: 16,
-    lineHeight: 1.5,
-  };
-
   return (
-    <section id="contact" className="scroll-mt-20 relative pt-8 md:pt-10 lg:pt-14 pb-16 md:pb-20 lg:pb-24" style={{ borderTop: `1px solid ${T.lineSoft}` }}>
-      <div className="hero-veil" aria-hidden="true" />
-      <div className="catalogue-frame relative"><div className="text-measure">
-      <div className="mx-auto" style={{ maxWidth: 720 }}>
-        <Reveal>
-          <div className="mb-10">
-            <h2 className="type-section">お問い合わせ</h2>
-            <p className="type-body mt-4" style={{ color: T.body }}>
+    <section id="contact" className="paper" style={{ padding: '96px 0 112px', borderTop: '1px solid var(--line-print)' }}>
+      <div className="mx-auto" style={{ maxWidth: 'var(--canvas)', padding: '0 var(--gutter)' }}>
+        <div className="lg:grid lg:grid-cols-[384px_minmax(0,1fr)] lg:gap-12">
+          <div>
+            <h2 className="t-section">お問い合わせ</h2>
+            <p className="t-body measure mt-5" style={{ color: 'var(--ink)' }}>
               採用・面談のご連絡、Webアプリ開発や業務自動化のご相談など、お気軽にご連絡ください。
             </p>
           </div>
-        </Reveal>
 
-        <Reveal delay={0.1}>
-          <form className="w-full space-y-6" onSubmit={handleSubmit}>
-            <div className="grid md:grid-cols-2 gap-6">
+          <form className="w-full mt-10 lg:mt-0" style={{ maxWidth: 640 }} onSubmit={handleSubmit}>
+            <div className="space-y-6">
               <div>
-                <label htmlFor="name" className="block text-sm font-medium mb-2" style={{ color: T.ink }}>
-                  お名前<span className="type-caption ml-1.5" style={{ color: T.muted }}>（必須）</span>
+                <label htmlFor="name" className="t-note font-semibold block mb-1.5" style={{ color: 'var(--ink)' }}>
+                  お名前<span style={{ color: 'var(--ink-note)' }}>（必須）</span>
                 </label>
-                <input type="text" id="name" name="name" required style={fieldStyle} placeholder="山田 太郎" />
+                <input type="text" id="name" name="name" required className="form-input" placeholder="山田 太郎" />
               </div>
               <div>
-                <label htmlFor="email" className="block text-sm font-medium mb-2" style={{ color: T.ink }}>
-                  メールアドレス<span className="type-caption ml-1.5" style={{ color: T.muted }}>（必須）</span>
+                <label htmlFor="email" className="t-note font-semibold block mb-1.5" style={{ color: 'var(--ink)' }}>
+                  メールアドレス<span style={{ color: 'var(--ink-note)' }}>（必須）</span>
                 </label>
-                <input type="email" id="email" name="email" required style={fieldStyle} placeholder="you@example.com" />
+                <input type="email" id="email" name="email" required className="form-input" placeholder="you@example.com" />
+              </div>
+              <div>
+                <label htmlFor="message" className="t-note font-semibold block mb-1.5" style={{ color: 'var(--ink)' }}>
+                  お問い合わせ内容<span style={{ color: 'var(--ink-note)' }}>（必須）</span>
+                </label>
+                <textarea
+                  id="message" name="message" required rows={6}
+                  className="form-input"
+                  style={{ minHeight: 168, resize: 'vertical' }}
+                  placeholder="ご用件をお聞かせください"
+                />
               </div>
             </div>
-            <div>
-              <label htmlFor="message" className="block text-sm font-medium mb-2" style={{ color: T.ink }}>
-                お問い合わせ内容<span className="type-caption ml-1.5" style={{ color: T.muted }}>（必須）</span>
-              </label>
-              <textarea id="message" name="message" required rows={6} style={{ ...fieldStyle, minHeight: 160, resize: 'vertical' }} placeholder="ご用件をお聞かせください" />
-            </div>
-            <div className="flex flex-wrap items-center gap-4 pt-1">
-              <button
-                type="submit"
-                disabled={sending}
-                className="inline-flex items-center justify-center px-7 rounded-[5px] text-base font-medium disabled:cursor-not-allowed"
-                style={{
-                  minHeight: 48,
-                  background: sending ? 'var(--color-disabled-bg)' : T.primary,
-                  color: sending ? 'var(--color-disabled-text)' : T.inverse,
-                }}
-              >
+            <div className="flex flex-wrap items-center gap-4 mt-7">
+              <button type="submit" disabled={sending} className="btn-primary" style={{ opacity: sending ? 0.55 : 1 }}>
                 {sending ? '送信しています…' : 'メッセージを送信'}
               </button>
-              <button type="reset" className="text-sm font-medium px-2 py-2" style={{ color: T.muted, minHeight: 44 }}>
+              <button
+                type="reset"
+                className="t-note font-semibold"
+                style={{ color: 'var(--ink-note)', minHeight: 44, background: 'none', border: 'none', cursor: 'pointer' }}
+              >
                 入力をクリア
               </button>
             </div>
             {msg && (
               <p
-                aria-live="polite" className="text-[15px] font-medium flex items-center gap-2"
-                style={{ color: msg.type === 'success' ? T.success : T.error }}
+                aria-live="polite"
+                className="text-[15px] font-semibold flex items-center gap-2 mt-4"
+                style={{ color: msg.type === 'success' ? 'var(--seigreen)' : 'var(--bengara)' }}
               >
-                {msg.type === 'success' && <Check size={16} />}
+                {msg.type === 'success' && <Check size={16} aria-hidden="true" />}
                 {msg.text}
               </p>
             )}
           </form>
-        </Reveal>
-
-        <div className="flex items-center gap-5 mt-14 pt-8 border-t" style={{ borderColor: T.lineSoft }}>
-          {[
-            { icon: <XLogo size={15} />, href: X_URL, label: 'X（@Kagura_AL_AI）' },
-            { icon: <Github size={15} />, href: GITHUB_URL, label: 'GitHub' },
-          ].map((l) => (
-            <a
-              key={l.href}
-              href={l.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={l.label}
-              className="flex items-center justify-center rounded-full border transition-colors hover:border-[var(--color-ink)]"
-              style={{ width: 44, height: 44, borderColor: T.lineStrong, color: T.body, background: 'transparent', transitionDuration: 'var(--duration-fast)' }}
-            >
-              {l.icon}
-            </a>
-          ))}
-          <p className="ml-auto type-caption" style={{ color: T.muted }}>&copy; {new Date().getFullYear()} AL Portfolio</p>
         </div>
-      </div>
-      </div>
       </div>
     </section>
   );
 };
+
+// --- the back cover -----------------------------------------------------------
+// the paper ends and the same sky continues once, briefly — the book closes.
+// the same bright star is never placed twice (spec v5)
+
+const BackCover = () => (
+  <footer className="backcover on-night" aria-label="裏表紙">
+    <div
+      className="cover-sky" aria-hidden="true"
+      style={{ ['--sky-img' as string]: SKY_IMG, backgroundPosition: 'center 78%', animation: 'none' }}
+    />
+    <div
+      aria-hidden="true"
+      style={{
+        position: 'absolute', inset: 0,
+        background: 'linear-gradient(180deg, rgba(11,21,36,0.5) 0%, rgba(11,21,36,0.1) 60%, rgba(11,21,36,0.4) 100%)',
+      }}
+    />
+    <div
+      className="relative mx-auto flex flex-wrap items-center gap-x-8 gap-y-3"
+      style={{ maxWidth: 'var(--canvas)', padding: '44px var(--gutter)', minHeight: 128 }}
+    >
+      <span className="font-semibold text-[15px]" style={{ fontFamily: 'var(--font-serif)', color: 'var(--paper)' }}>AL</span>
+      <span className="flex items-center gap-3">
+        <a
+          href={X_URL} target="_blank" rel="noopener noreferrer" aria-label="X（@Kagura_AL_AI）"
+          className="inline-flex items-center justify-center"
+          style={{ width: 44, height: 44, color: 'var(--paper)', border: '1px solid rgba(247,243,233,0.4)' }}
+        >
+          <XLogo size={14} />
+        </a>
+        <a
+          href={GITHUB_URL} target="_blank" rel="noopener noreferrer" aria-label="GitHub"
+          className="inline-flex items-center justify-center"
+          style={{ width: 44, height: 44, color: 'var(--paper)', border: '1px solid rgba(247,243,233,0.4)' }}
+        >
+          <Github size={15} />
+        </a>
+      </span>
+      <a
+        href="#intro"
+        onClick={scrollToId('intro')}
+        className="t-note font-semibold"
+        style={{ color: 'rgba(247,243,233,0.85)', textDecoration: 'none', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}
+      >
+        表紙へ
+      </a>
+      <p className="t-note ml-auto" style={{ color: 'rgba(247,243,233,0.6)' }}>
+        &copy; {new Date().getFullYear()} AL — 深夜の開発図録
+      </p>
+    </div>
+  </footer>
+);
+
+// --- the book -----------------------------------------------------------------
 
 const App = () => {
   const leafId = useLeafRoute();
@@ -1906,32 +1601,18 @@ const App = () => {
   }, [leafId, leafProject]);
 
   return (
-  <div className="min-h-screen" style={{ color: T.body }}>
-    {/* the sky is the ground of the whole site — fixed, always present,
-        breathing through every translucent section */}
-    <div className="site-sky" aria-hidden="true">
-      <div className="hero-sky-img" style={{ ['--sky-img' as string]: SKY_IMG }} />
-      {TWINKLES.map((s, i) => (
-        <span
-          key={i}
-          className="star-twinkle"
-          style={{
-            left: s.left, top: s.top, width: s.size, height: s.size,
-            ['--tw-dur' as string]: s.dur, ['--tw-delay' as string]: s.delay,
-          }}
-        />
-      ))}
+    <div className="min-h-screen" style={{ background: 'var(--night-deep)' }}>
+      <Nav />
+      <main>
+        <Cover />
+        <Work leafOpen={leafProject !== null} />
+        <AISection />
+        <About />
+        <Contact />
+      </main>
+      <BackCover />
+      {leafProject && createPortal(<LeafOverlay project={leafProject} />, document.body)}
     </div>
-    <Nav />
-    <main>
-      <Hero />
-      <Work leafOpen={leafProject !== null} />
-      <AISection />
-      <About />
-      <Contact />
-    </main>
-    {leafProject && createPortal(<LeafOverlay project={leafProject} />, document.body)}
-  </div>
   );
 };
 

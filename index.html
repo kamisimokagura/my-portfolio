@@ -21,135 +21,103 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&family=IBM+Plex+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@600&display=swap" rel="stylesheet">
     <style>
       /* ----------------------------------------------------------------
-         深夜の開発図録 第三稿「役をそろえる」— shigure design spec v3
-         ink-black catalogue; the blue pencil marks only verification
+         深夜の開発図録 第四稿「夜の下で開く本」— shigure design spec v5
+         the night is the cover, the paper is where reading happens.
+         ink for operations, mincho for his voice; bengara marks the
+         questions a human asked, blue-green marks what was verified.
       ----------------------------------------------------------------- */
       :root {
-        /* Surfaces — one ink-black sheet; panels reserved for dialogues */
-        --color-bg:              #0B0D11;
-        --color-media:           #090B0E;
-        --color-panel:           #13171E;
-        --color-panel-subtle:    #1A1F28;
-        --color-panel-hover:     #1E242E;
-
-        /* Borders */
-        --color-line-soft:       #1E242D;
-        --color-line:            #2B333F;
-        --color-line-strong:     #4A5563;
-        --catalogue-edge:        #647387;
-
-        /* Text */
-        --color-ink:             #EFF3F7;
-        --color-body:            #B7C0CB;
-        --color-muted:           #7E8A98;
-        --catalogue-note:        #929EAD;
-        --color-inverse:         #0B0D11;
-
-        /* Accent — the blue pencil that marks what was verified */
-        --color-accent:          #5E96F5;
-        --color-accent-hover:    #7DACF7;
-        --color-accent-active:   #3D7BE8;
-        --color-accent-subtle:   #16233C;
-        --color-accent-line:     #2C4A7A;
-
-        /* Interaction */
-        --color-primary:         #EFF3F7;
-        --color-primary-hover:   #FFFFFF;
-        --color-primary-active:  #D5DCE4;
-        --color-focus:           #5E96F5;
-        --color-disabled-bg:     #2B333F;
-        --color-disabled-text:   #7E8A98;
-
-        /* Feedback */
-        --color-success:         #4CC38A;
-        --color-success-bg:      #0F2A1E;
-        --color-error:           #F16A5C;
-        --color-error-bg:        #331512;
-        --color-warning:         #E5A13D;
-        --color-warning-bg:      #2E2210;
-
-        /* Modal scrim */
-        --color-scrim:           #05070ACC;
-
-        /* Fonts */
-        --font-sans: "IBM Plex Sans", "IBM Plex Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
-        --font-jp: "IBM Plex Sans JP", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
-        --font-code: ui-monospace, "SFMono-Regular", Consolas, monospace;
-
-        /* Layout — catalogue measures (spec §4) */
-        --content-max: 1280px;
-        --nav-height: 64px;
-        --page-gutter: 20px;
-        --grid-gap: 16px;
-        --catalogue-section: 64px;
-        --catalogue-break: 40px;
-        /* inset of the text measure inside the outer frame; the large plate's
-           media is pulled out by the same amount (spec §4.1) */
-        --catalogue-inset: 0px;
-        --plate-radius: 2px;
-
-        /* Radii & motion */
-        --radius-xs: 3px;
-        --radius-sm: 5px;
-        --duration-fast: 120ms;
-        --duration-base: 180ms;
-        --catalogue-reflow: 220ms;
-        --duration-dialog: 240ms;
-        --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+        /* surfaces */
+        --night:       #101E32;  /* 夜空 — cover ground, video matte, back cover */
+        --night-deep:  #0B1524;  /* night shadow for gradients */
+        --paper:       #F7F3E9;  /* 本文紙 — every reading surface */
+        --paper-fold:  #E7E3D8;  /* 折り返し — caption bands, inputs, open panels */
+        /* inks */
+        --ink:         #222728;  /* 墨 — body, headings, controls */
+        --ink-note:    #5B5F61;  /* 薄墨 — captions, secondary lines */
+        --bengara:     #9B3826;  /* 弁柄 — the questions a human asked, re-checks, errors */
+        --seigreen:    #12635E;  /* 青緑 — records, links, the selected line */
+        /* lines on paper */
+        --line-print:  rgba(34,39,40,0.24);  /* decorative hairline — spec v5 */
+        --line-input:  rgba(34,39,40,0.65);  /* input borders */
+        /* type */
+        --font-serif: 'Noto Serif JP', 'YuMincho', 'Yu Mincho', 'Hiragino Mincho ProN', serif;
+        --font-sans:  'IBM Plex Sans JP', 'IBM Plex Sans', 'Hiragino Kaku Gothic ProN', sans-serif;
+        /* measure */
+        --canvas: 1216px;
+        --gutter: 24px;
       }
+      @media (min-width: 1100px) { :root { --gutter: 112px; } }
 
-      @media (min-width: 768px) {
-        :root {
-          --page-gutter: 32px;
-          --grid-gap: 20px;
-          --catalogue-section: 80px;
-          --catalogue-break: 48px;
-        }
-      }
-      @media (min-width: 1100px) {
-        :root {
-          --page-gutter: 48px;
-          --grid-gap: 24px;
-          --catalogue-section: 104px;
-          --catalogue-break: 64px;
-        }
-      }
-
+      html { scroll-behavior: smooth; }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
       body {
         font-family: var(--font-sans);
-        font-size: 1rem;
-        font-weight: 400;
-        line-height: 1.8;
-        letter-spacing: 0.01em;
-        color: var(--color-body);
-        background: var(--color-bg);
-        line-break: strict;
-        word-break: normal;
-        overflow-wrap: break-word;
+        background: var(--night-deep);
+        color: var(--ink);
+        font-feature-settings: "palt";
       }
-
-      h1, h2, h3, .jp-display {
-        font-family: var(--font-jp);
-        color: var(--color-ink);
-      }
-
-      .numeric { font-variant-numeric: tabular-nums; }
+      main { display: block; }
       .grid > *, .flex > * { min-width: 0; }
+      :lang(ja) { line-break: strict; word-break: normal; }
+
+      /* tabular numerals for plate numbers, dates, timecodes */
+      .numeric { font-variant-numeric: tabular-nums; letter-spacing: 0; }
 
       /* ---------------------------------------------------------------
-         the night sky — his own nebula photograph as the atmosphere.
-         motion here is ambient, not performed: the sky drifts slowly
-         forever and a few bright stars breathe. nothing draws itself
-         once and dies.
+         type scale — spec v5 §文字と余白
       --------------------------------------------------------------- */
-      .site-sky {
-        position: fixed; inset: 0; z-index: -1;
-        background: #04060a; overflow: hidden; pointer-events: none;
+      .t-cover-title {
+        font-family: var(--font-serif); font-weight: 600;
+        font-size: 40px; line-height: 56px; letter-spacing: 0.04em;
       }
-      .hero-sky-img {
+      @media (min-width: 1100px) {
+        .t-cover-title { font-size: 76px; line-height: 100px; }
+      }
+      .t-work-title {
+        font-family: var(--font-serif); font-weight: 600;
+        font-size: 26px; line-height: 38px; letter-spacing: 0.04em;
+      }
+      @media (min-width: 1100px) {
+        .t-work-title { font-size: 36px; line-height: 52px; }
+      }
+      .t-question {
+        font-family: var(--font-serif); font-weight: 600;
+        font-size: 21px; line-height: 34px; letter-spacing: 0.02em;
+      }
+      @media (min-width: 1100px) {
+        .t-question { font-size: 24px; line-height: 40px; }
+      }
+      .t-section {
+        font-family: var(--font-serif); font-weight: 600;
+        font-size: 26px; line-height: 38px; letter-spacing: 0.04em;
+      }
+      @media (min-width: 1100px) {
+        .t-section { font-size: 32px; line-height: 46px; }
+      }
+      .t-signature { font-weight: 600; font-size: 16px; line-height: 26px; }
+      @media (min-width: 1100px) { .t-signature { font-size: 18px; line-height: 28px; } }
+      .t-body { font-weight: 400; font-size: 16px; line-height: 29px; letter-spacing: 0.02em; }
+      @media (min-width: 1100px) { .t-body { font-size: 17px; line-height: 32px; } }
+      .t-note { font-weight: 500; font-size: 14px; line-height: 23px; }
+      @media (min-width: 1100px) { .t-note { line-height: 24px; } }
+      .t-biblio { font-weight: 500; font-size: 14px; line-height: 23px; font-variant-numeric: tabular-nums; }
+      @media (min-width: 1100px) { .t-biblio { font-size: 15px; line-height: 24px; } }
+
+      .measure { max-width: 36em; }
+
+      /* ---------------------------------------------------------------
+         the cover — his nebula, once, full width. the sky is the world:
+         it drifts and breathes. paper never performs.
+      --------------------------------------------------------------- */
+      .cover {
+        position: relative; overflow: hidden;
+        background: var(--night-deep);
+      }
+      .cover-sky {
         position: absolute; inset: -5%;
         background-image: var(--sky-img);
         background-size: cover;
@@ -161,10 +129,13 @@
         from { transform: translate3d(0, 0, 0) scale(1.03); }
         to   { transform: translate3d(-1.8%, -2.4%, 0) scale(1.1); }
       }
-      .hero-veil {
+      /* the reading lane — night deepens from 32% across so paper-white
+         text keeps 4.5+ over the photograph (spec v5) */
+      .cover-veil {
         position: absolute; inset: 0; pointer-events: none;
         background:
-          linear-gradient(180deg, rgba(4,6,10,0.62) 0%, rgba(4,6,10,0.30) 38%, rgba(11,13,17,0.94) 100%);
+          linear-gradient(90deg, rgba(11,21,36,0) 0%, rgba(11,21,36,0) 30%, rgba(11,21,36,0.88) 58%, rgba(11,21,36,0.92) 100%),
+          linear-gradient(180deg, rgba(11,21,36,0.55) 0%, rgba(11,21,36,0.18) 40%, rgba(11,21,36,0.35) 100%);
       }
       .star-twinkle {
         position: absolute; border-radius: 9999px; pointer-events: none;
@@ -176,33 +147,151 @@
         0%, 100% { opacity: 0.1; transform: scale(0.75); }
         50%      { opacity: 0.85; transform: scale(1.1); }
       }
+
+      /* the night returns once at the very end — the book closes */
+      .backcover {
+        position: relative; overflow: hidden;
+        background: var(--night-deep);
+        min-height: 128px;
+      }
+      .backcover .cover-sky { animation-duration: 120s; }
+
       /* ---------------------------------------------------------------
-         the leaf — a work's own page in the catalogue. opening a plate
-         turns to its page: the sheet swings down around the left spine
-         and lies flat over the sky. turning onward to the next work
-         re-turns the leaf. reduced motion: a plain fade, no spin.
+         paper — the catalogue's body. hairlines only; no radius, no shadow
       --------------------------------------------------------------- */
-      /* ============================================================
-         the leaf — shigure spec v4.
-         静止した次頁の上を、旧頁が一枚だけ移動する。
-         回転する紙は一枚。文字の明るさは変えない。
-         ============================================================ */
+      .paper {
+        background: var(--paper);
+        color: var(--ink);
+        position: relative;
+      }
+      .rule-print { border-color: var(--line-print); }
+      .fold { background: var(--paper-fold); }
+
+      /* links — blue-green, always underlined (spec v5) */
+      .lnk {
+        color: var(--seigreen);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        text-decoration-thickness: 1px;
+      }
+      .lnk:hover { text-decoration-thickness: 2px; }
+      .lnk:focus-visible {
+        outline: 3px solid var(--seigreen); outline-offset: 3px; text-decoration: none;
+      }
+      /* focus on paper: blue-green; on the night: paper-white (spec v5) */
+      .on-night a:focus-visible, .on-night button:focus-visible, .on-night [tabindex]:focus-visible {
+        outline: 3px solid var(--paper); outline-offset: 3px;
+      }
+      .paper a:focus-visible, .paper button:focus-visible, .paper input:focus-visible, .paper textarea:focus-visible, .paper [tabindex]:focus-visible {
+        outline: 3px solid var(--seigreen); outline-offset: 2px;
+      }
+
+      /* ---------------------------------------------------------------
+         the nav — quiet furniture. ink on paper once inside the book,
+         paper-white over the night of the cover
+      --------------------------------------------------------------- */
+      .site-nav {
+        position: fixed; top: 0; left: 0; right: 0; z-index: 60;
+        transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+      }
+      .site-nav[data-surface="night"] { color: var(--paper); background: linear-gradient(180deg, rgba(11,21,36,0.55) 0%, rgba(11,21,36,0) 100%); border-bottom: 1px solid transparent; }
+      .site-nav[data-surface="paper"] {
+        color: var(--ink);
+        background: rgba(247,243,233,0.94);
+        border-bottom: 1px solid var(--line-print);
+        backdrop-filter: blur(6px);
+      }
+      .site-nav .navlink { position: relative; padding-bottom: 2px; }
+      .site-nav .navlink[data-current="true"]::after {
+        content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: currentColor;
+      }
+
+      /* ---------------------------------------------------------------
+         the catalogue — index of plates left, one stage right
+      --------------------------------------------------------------- */
+      .plate-index-row {
+        display: grid;
+        grid-template-columns: 64px 1fr;
+        gap: 12px;
+        align-items: baseline;
+        min-height: 56px;
+        padding: 10px 12px 10px 16px;
+        border-left: 3px solid transparent;
+        text-align: left;
+        width: 100%;
+        cursor: pointer;
+        background: transparent;
+        transition: background-color 100ms ease;
+      }
+      .plate-index-row:hover { background: rgba(34,39,40,0.045); }
+      .plate-index-row[data-selected="true"] {
+        border-left-color: var(--seigreen);
+        background: rgba(18,99,94,0.06);
+      }
+      .plate-index-row[data-selected="true"] .row-title { color: var(--seigreen); font-weight: 600; }
+
+      /* the stage follows the scroll — released if it cannot fit */
+      @media (min-width: 1100px) {
+        .plate-stage { position: sticky; top: 80px; }
+      }
+
+      /* media sits on the night — the darkest, most colored place on paper
+         is the work itself (spec v5) */
+      .plate-media-frame {
+        background: var(--night-deep);
+        border: 1px solid var(--line-print);
+        border-radius: 0;
+      }
+      /* the caption band is sewn to the plate's lower edge */
+      .caption-band {
+        background: var(--paper-fold);
+        border: 1px solid var(--line-print);
+        border-top: none;
+        padding: 8px 14px;
+      }
+
+      /* ---------------------------------------------------------------
+         the question — bengara sideline, one line deep (spec v5)
+      --------------------------------------------------------------- */
+      .question-block { position: relative; padding-left: 18px; }
+      .question-block::before {
+        content: ''; position: absolute; left: 0; top: 6px; width: 2px; height: 1.4em;
+        background: var(--bengara);
+      }
+
+      /* ---------------------------------------------------------------
+         the verification record — printed matter, roles left, content right
+      --------------------------------------------------------------- */
+      .vrecord { border-top: 1px solid var(--line-print); border-bottom: 1px solid var(--line-print); }
+      .vrecord-row {
+        display: grid; grid-template-columns: 1fr; gap: 4px;
+        padding: 14px 0;
+        border-bottom: 1px solid var(--line-print);
+      }
+      .vrecord-row:last-child { border-bottom: none; }
+      @media (min-width: 768px) {
+        .vrecord-row { grid-template-columns: 200px 1fr; gap: 24px; }
+      }
+      .recheck-mark { color: var(--bengara); font-weight: 600; }
+
+      /* ---------------------------------------------------------------
+         the leaf — a work's own page. the sheet is paper; the endpaper
+         is the night itself. opening the book is leaving the night
+         for the print. mechanics unchanged from spec v4.
+      --------------------------------------------------------------- */
       .leaf-scene {
         position: fixed; inset: 0; z-index: 100;
         overflow: hidden;
       }
-      /* z40 — the book's furniture: running head, pagination, controls.
-         never part of the turning paper */
       .leaf-chrome {
         position: absolute; top: 0; left: 0; right: 0; z-index: 40;
         display: flex; align-items: center; justify-content: space-between; gap: 3px;
         min-height: 64px; padding: 0 16px;
-        background: linear-gradient(180deg, rgba(8,11,18,0.92) 0%, rgba(8,11,18,0.75) 100%);
-        border-bottom: 1px solid rgba(120,140,170,0.12);
+        color: var(--paper);
+        background: linear-gradient(180deg, rgba(11,21,36,0.94) 0%, rgba(11,21,36,0.78) 100%);
+        border-bottom: 1px solid rgba(247,243,233,0.12);
       }
       @media (min-width: 900px) { .leaf-chrome { padding: 0 32px; } }
-      /* the stage — pages live here. perspective is the page's own width × 3,
-         measured once in JS; the axis side depends on the direction of travel */
       .leaf-stage {
         position: absolute; inset: 0;
         isolation: isolate;
@@ -211,14 +300,15 @@
         perspective-origin: var(--axis-pct, 0%) 50%;
       }
       .leaf-stage[data-dir="prev"] { --axis-pct: 100%; }
-      /* the live page — already there, waiting. it never moves */
+      /* the live page — already there, waiting. it never moves. it is paper. */
       .leaf-page {
         position: absolute; top: 0; bottom: 0; left: 0; right: 0;
         margin-inline: auto;
         width: 100%;
         z-index: 1;
         overflow-y: auto; overscroll-behavior: contain;
-        background: #111725;
+        background: var(--paper);
+        color: var(--ink);
         box-shadow: 0 0 120px rgba(0,0,0,0.8);
         padding-top: 64px;
       }
@@ -227,13 +317,10 @@
           top: 28px; bottom: 28px;
           width: min(1120px, calc(100% - 96px));
           border-radius: 3px 10px 10px 3px;
-          border: 1px solid rgba(120,140,170,0.14);
-          border-left: 3px solid rgba(120,140,170,0.2);
+          border: 1px solid rgba(34,39,40,0.3);
+          border-left: 3px solid rgba(34,39,40,0.42);
         }
       }
-      /* the ghost — the one sheet of paper that moves. the free edge travels
-         away from the reader, so the width shrinks monotonically and the sheet
-         vanishes exactly edge-on at 90° — no fading needed */
       .leaf-page.leaf-ghost {
         z-index: 2; pointer-events: none;
         transform-origin: var(--axis-pct, 0%) 50%;
@@ -242,10 +329,11 @@
         will-change: transform;
       }
       .leaf-stage[data-dir="prev"] .leaf-page.leaf-ghost { --turn-angle: -90deg; }
-      /* the endpaper — opening the book. a single quiet sheet turns slowly */
+      /* the endpaper is the night itself — a dark blue sheet bearing only
+         the plate number in paper-white */
       .leaf-page.leaf-endpaper {
         z-index: 2; pointer-events: none; overflow: hidden;
-        background: linear-gradient(168deg, #1a2233 0%, #161d2e 40%, #131929 100%);
+        background: linear-gradient(168deg, #16273f 0%, #101e32 45%, #0c1728 100%);
         box-shadow: 0 0 90px rgba(0,0,0,0.7);
         transform-origin: left center;
         backface-visibility: hidden;
@@ -253,7 +341,6 @@
         will-change: transform;
         display: flex; align-items: center; justify-content: center;
       }
-      /* closing — the page lifts off, a little quicker */
       .leaf-page.leaf-departing {
         z-index: 2; pointer-events: none;
         transform-origin: left center;
@@ -280,7 +367,6 @@
         0%, 100% { opacity: 0; }
         50%      { opacity: 0.18; }
       }
-      /* the paper's edge — a single hairline of light */
       .leaf-page.leaf-ghost::before, .leaf-page.leaf-endpaper::before, .leaf-page.leaf-departing::before {
         content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 1px; z-index: 32; pointer-events: none;
         background: rgba(200,214,240,0.9);
@@ -295,170 +381,97 @@
       }
       .leaf-scrim {
         position: absolute; inset: 0;
-        background: rgba(4,6,10,0.62);
+        background: rgba(11,21,36,0.66);
         animation: leaf-scrim-in 0.4s ease both;
       }
       @keyframes leaf-scrim-in { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes leaf-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+      /* media controls — ink on paper-fold chips; on the dark matte they
+         keep a paper chip for contrast */
+      .media-ctrl {
+        background: rgba(247,243,233,0.92);
+        color: var(--ink);
+        border: 1px solid rgba(34,39,40,0.4);
+        backdrop-filter: blur(4px);
+      }
+      .media-ctrl:hover { background: var(--paper); }
+
+      /* ---------------------------------------------------------------
+         motion discipline — spec v5 §時間と操作
+         paper performs nothing ambient. selections settle in 100–120ms.
+         the sky alone lives, and only over the cover and back cover.
+      --------------------------------------------------------------- */
       @media (prefers-reduced-motion: reduce) {
+        .cover-sky, .star-twinkle { animation: none !important; }
         .leaf-page.leaf-ghost, .leaf-page.leaf-endpaper { display: none !important; }
         .leaf-page.leaf-departing { animation: none !important; }
         .leaf-page::before, .leaf-page::after, .leaf-scrim { animation-duration: 0.01s !important; }
-      }
-      @keyframes leaf-fade-in { from { opacity: 0; } to { opacity: 1; } }
-
-      /* plate media breathes on hover — interactive life, not performance */
-      .plate-media-frame img, .plate-media-frame video { transition: transform 0.9s cubic-bezier(0.2, 0, 0, 1); }
-      .plate-hoverable:hover .plate-media-frame img,
-      .plate-hoverable:hover .plate-media-frame video { transform: scale(1.018); }
-      @media (prefers-reduced-motion: reduce) {
-        .hero-sky-img, .star-twinkle { animation: none !important; }
-        .plate-media-frame img, .plate-media-frame video { transition: none !important; }
-        .plate-hoverable:hover .plate-media-frame img,
-        .plate-hoverable:hover .plate-media-frame video { transform: none !important; }
+        * { transition-duration: 0.01ms !important; }
       }
 
+      /* forms — printed matter discipline: always-visible labels, 1px ink
+         borders, no radius, errors with reasons (spec v5 §連絡と裏表紙) */
+      .form-input {
+        width: 100%;
+        background: var(--paper-fold);
+        border: 1px solid var(--line-input);
+        border-radius: 0;
+        padding: 12px 14px;
+        font-size: 16px; line-height: 26px;
+        color: var(--ink);
+        min-height: 52px;
+      }
+      .form-input::placeholder { color: rgba(34,39,40,0.42); }
+      .form-input:focus-visible { outline: 3px solid var(--seigreen); outline-offset: 2px; border-color: var(--seigreen); }
+      .form-input[aria-invalid="true"] { border-color: var(--bengara); }
+      .form-error { color: var(--bengara); font-size: 14px; line-height: 23px; font-weight: 500; margin-top: 6px; }
 
-      /* Japanese line-end discipline: no orphaned single characters (review §7) */
-      .type-body, .type-plate-title, dd { text-wrap: pretty; }
-      @media (prefers-reduced-motion: reduce) {
-        html { scroll-behavior: auto !important; }
-      }
-      /* focus targets never land clipped at the viewport edge */
-      #work article .detail-open { scroll-margin-bottom: 32px; scroll-margin-top: 96px; }
-      /* type scale (spec §5.2) — stepped per width band: SP / mid / PC */
-      .type-section { font-size: 1.875rem; font-weight: 500; line-height: 1.32; letter-spacing: 0.01em; }
-      .type-plate-title { font-size: 1.625rem; font-weight: 700; line-height: 1.38; }
-      .type-pair-title { font-size: 1.3125rem; font-weight: 500; line-height: 1.45; }
-      .type-card-title { font-size: 1.125rem; font-weight: 500; line-height: 1.5; }
-      @media (min-width: 768px) {
-        .type-section { font-size: 2.25rem; }
-        .type-plate-title { font-size: 1.875rem; }
-        .type-pair-title { font-size: 1.375rem; }
-        .type-card-title { font-size: 1.1875rem; }
-      }
-      @media (min-width: 1100px) {
-        .type-section { font-size: 2.75rem; }
-        .type-plate-title { font-size: 2rem; }
-        .type-pair-title { font-size: 1.5rem; }
-        .type-card-title { font-size: 1.25rem; }
-      }
-      .type-body {
-        font-size: 1rem;
-        line-height: 1.8;
-        letter-spacing: 0.01em;
-      }
-      .type-caption {
-        font-size: 0.875rem;
-        line-height: 1.6;
-        letter-spacing: 0.02em;
-      }
-
-      /* focus is always visible — the blue pencil circle */
-      :where(a, button, input, textarea, select):focus-visible {
-        outline: 3px solid var(--color-focus);
-        outline-offset: 3px;
-      }
-
-      /* ---------------------------------------------------------------
-         verification bracket (spec §6.2) — transparent face, no fill,
-         no breathing. one pair of arms, drawn once, then still.
-      --------------------------------------------------------------- */
-      .verify-bracket {
-        position: relative;
-        background: transparent;
-      }
-      .verify-bracket::before,
-      .verify-bracket::after {
-        content: "";
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        width: 8px;
-        border-block: 2px solid var(--color-accent);
-        pointer-events: none;
-      }
-      .verify-bracket::before { left: 0; border-left: 2px solid var(--color-accent); }
-      .verify-bracket::after { right: 0; border-right: 2px solid var(--color-accent); }
-
-      /* ---------------------------------------------------------------
-         catalogue interaction residue — only what carries meaning
-      --------------------------------------------------------------- */
-      .detail-arrow { transition: transform 180ms var(--ease-standard); }
-      .detail-link:hover .detail-arrow { transform: translate(2px, -2px); }
-      .detail-link {
-        text-decoration-line: underline;
-        text-decoration-thickness: 1px;
-        text-underline-offset: 4px;
-      }
-      .detail-link:hover { text-decoration-thickness: 2px; }
-      .media-ctrl { transition: background-color 150ms, border-color 150ms; }
-      .media-ctrl:hover { border-color: var(--catalogue-edge); }
-
-      /* filter choice — text and a 2px underline, never a box (spec §7.5) */
-      .filter-choice {
-        position: relative;
-        min-height: 44px;
-        padding: 0 8px;
-        font-size: 0.9375rem;
-        font-weight: 400;
-        color: var(--color-body);
-        background: transparent;
-        border: 0;
+      /* buttons — printed blocks. primary is blue-green ink on paper:
+         solid, quiet, exact */
+      .btn-primary {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        background: var(--seigreen); color: var(--paper);
+        min-height: 48px; padding: 0 24px;
+        font-weight: 600; font-size: 15px;
+        border: 1px solid var(--seigreen);
         cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
       }
-      .filter-choice + .filter-choice { margin-left: 4px; }
-      .filter-choice::after {
-        content: "";
-        position: absolute;
-        left: 8px;
-        right: 8px;
-        bottom: 6px;
-        height: 2px;
-        background: transparent;
-        transition: background-color 180ms var(--ease-standard);
+      .btn-primary:hover { background: #0E514D; }
+      .btn-quiet {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        background: transparent; color: var(--ink);
+        min-height: 48px; padding: 0 18px;
+        font-weight: 500; font-size: 15px;
+        border: 1px solid var(--line-input);
+        cursor: pointer;
       }
-      .filter-choice[aria-pressed="true"] {
-        color: var(--color-ink);
-        font-weight: 500;
-      }
-      .filter-choice[aria-pressed="true"]::after { background: var(--color-ink); }
-      .filter-choice:hover { color: var(--color-ink); }
+      .btn-quiet:hover { background: rgba(34,39,40,0.05); }
+      /* on the night the quiet button wears paper */
+      .on-night .btn-quiet { color: var(--paper); border-color: rgba(247,243,233,0.55); }
+      .on-night .btn-quiet:hover { background: rgba(247,243,233,0.12); }
+      .on-night .btn-primary { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+      .on-night .btn-primary:hover { background: #FFFFFF; }
 
-      /* ---------------------------------------------------------------
-         text measure inside the outer frame (spec §4.1)
-         I = clamp(0px, 25cqi − 288px, 32px), resolved against the outer
-         frame via container units so nesting depth cannot skew it.
-         the large plate's media is pulled left by the same length.
-      --------------------------------------------------------------- */
-      /* the outer frame carries the page's minimum margins itself,
-         so the frame edge is the composition edge (spec §4.1) */
-      :root { --mm: 20px; }
-      @media (min-width: 768px) { :root { --mm: 32px; } }
-      @media (min-width: 1100px) { :root { --mm: 48px; } }
-      .catalogue-frame {
-        container-type: inline-size;
-        width: calc(100% - var(--mm) * 2);
-        max-width: 1280px;
-        margin-inline: auto;
+      /* filter chips — unselected are quiet print, selected are inked */
+      .chip {
+        display: inline-flex; align-items: center;
+        min-height: 40px; padding: 0 14px;
+        font-size: 14px; font-weight: 500;
+        border: 1px solid var(--line-input);
+        color: var(--ink); background: transparent; cursor: pointer;
       }
-      .text-measure { padding-inline: clamp(0px, calc(25cqi - 288px), 32px); }
-      .plate-media-pull { margin-left: calc(-1 * clamp(0px, calc(25cqi - 288px), 32px)); }
-      /* the caption under the pulled media returns to the text measure */
-      .plate-caption-inset { margin-left: clamp(0px, calc(25cqi - 288px), 32px); }
+      .chip:hover { background: rgba(34,39,40,0.05); }
+      .chip[data-on="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 
-      @media (prefers-reduced-motion: reduce) {
-        html { scroll-behavior: auto; }
-        .detail-arrow { transition: none; }
-        *, *::before, *::after {
-          animation-duration: 0.01ms !important;
-          animation-iteration-count: 1 !important;
-          transition-duration: 0.01ms !important;
-        }
+      /* scroll-margin so the fixed nav never covers a heading */
+      section[id] { scroll-margin-top: 80px; }
+
+      @media (max-width: 767px) {
+        .site-nav .mx-auto { gap: 14px !important; padding: 0 16px !important; }
+        .site-nav .navlink { font-size: 12px; }
       }
-    </style>
+</style>
   <script type="importmap">
 {
   "imports": {
