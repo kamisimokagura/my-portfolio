@@ -177,7 +177,7 @@
       }
       .world-sky-veil {
         position: absolute; inset: 0;
-        background: rgba(11,21,36,0.5);
+        background: rgba(11,21,36,0.3);
       }
 
       /* the night shows through between chapters — paper never spans
@@ -209,7 +209,7 @@
          paper — the catalogue's body. hairlines only; no radius, no shadow
       --------------------------------------------------------------- */
       .paper {
-        background: rgba(247,243,233,0.9);
+        background: rgba(247,243,233,0.85);
         color: var(--ink);
         position: relative;
       }
@@ -243,7 +243,7 @@
         position: fixed; top: 0; left: 0; right: 0; z-index: 60;
         transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
       }
-      .site-nav[data-surface="night"] { color: var(--paper); background: linear-gradient(180deg, rgba(11,21,36,0.55) 0%, rgba(11,21,36,0) 100%); border-bottom: 1px solid transparent; }
+      .site-nav[data-surface="night"] { color: var(--paper); background: rgba(11,21,36,0.62); border-bottom: 1px solid transparent; backdrop-filter: blur(8px); }
       .site-nav[data-surface="paper"] {
         color: var(--ink);
         background: rgba(247,243,233,0.94);
@@ -260,17 +260,23 @@
       --------------------------------------------------------------- */
       .plate-index-row {
         display: grid;
-        grid-template-columns: 64px 1fr;
+        grid-template-columns: 76px 46px 1fr;
         gap: 12px;
-        align-items: baseline;
-        min-height: 56px;
-        padding: 10px 12px 10px 16px;
+        align-items: center;
+        min-height: 64px;
+        padding: 8px 12px 8px 16px;
         border-left: 3px solid transparent;
         text-align: left;
         width: 100%;
         cursor: pointer;
         background: transparent;
         transition: background-color 100ms ease;
+      }
+
+      .row-thumb {
+        width: 76px; height: 46px; object-fit: cover; display: block;
+        border: 1px solid var(--line-print);
+        background: #10141c;
       }
       .plate-index-row:hover { background: rgba(34,39,40,0.045); }
       .plate-index-row[data-selected="true"] {

@@ -771,7 +771,15 @@ const Work: React.FC<{ leafOpen: boolean }> = ({ leafOpen }) => {
                             aria-current={isSel ? 'true' : undefined}
                             onClick={() => selectWork(p)}
                           >
-                            <span className="t-biblio" style={{ color: isSel ? 'var(--seigreen)' : 'var(--ink-note)' }}>
+                            <img
+                              className="row-thumb"
+                              src={p.image}
+                              alt=""
+                              loading="lazy"
+                              width={76}
+                              height={46}
+                            />
+                            <span className="t-biblio" style={{ color: isSel ? 'var(--seigreen)' : 'var(--ink-note)', fontSize: 12 }}>
                               {plateNo(p.plate)}
                             </span>
                             <span>
