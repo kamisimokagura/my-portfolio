@@ -1431,17 +1431,60 @@ const About = () => (
             </div>
           </div>
           <div>
-            <h3 className="t-note font-semibold pb-2" style={{ color: 'var(--ink-note)', borderBottom: '1px solid var(--line-print)' }}>引き受けられる仕事</h3>
-            <ul className="list-none p-0 m-0 mt-4 space-y-2">
-              {[
-                '社内Webアプリの企画・設計・実装・運用',
-                '業務の自動化——収集・集計・配信の仕組みづくり',
-                '生成AIの導入支援と、社内での活用設計',
-                'Web制作——LP・ブログ・小規模サイト',
-              ].map((w) => (
-                <li key={w} className="t-body flex gap-2.5" style={{ color: 'var(--ink)', fontSize: 15, lineHeight: '27px' }}>
-                  <span aria-hidden="true" style={{ color: 'var(--seigreen)', flexShrink: 0 }}>—</span>
-                  {w}
+            <h3 className="t-note font-semibold pb-2" style={{ color: 'var(--ink-note)', borderBottom: '1px solid var(--line-print)' }}>やってきたことと、引き受けられる仕事</h3>
+            <p className="t-body measure mt-4" style={{ color: 'var(--ink)', fontSize: 15, lineHeight: '27px' }}>
+              企画から運用まで一人で届けられます。フロントエンド・バックエンド・運用のすべての工程を、AIのチームと一緒に。
+            </p>
+            <ul className="list-none p-0 m-0 mt-5 space-y-6">
+              {([
+                {
+                  t: '社内Webアプリの企画・設計・実装・運用',
+                  e: ['Next.jsとSupabaseで作り運用しています。フロントエンドからデータベース・認証まで一人で担当しました。'],
+                  refs: [['図版01', 'w-vote', '情報検索・意思決定支援アプリ'], ['図版04', 'w-visualization', '社内業務可視化Webアプリ'], ['図版06', 'w-media', '音声・動画コンテンツの制作支援']],
+                },
+                {
+                  t: '業務の自動化——収集・集計・配信の仕組みづくり',
+                  e: ['情報の収集・検証・配信を支える自動化や、勤怠・日報の自動記録など。'],
+                  refs: [['図版02', 'w-ai-news', '情報収集・検証・配信支援の自動化'], ['図版10', 'p-kintai', '勤怠・日報の自動記録アプリ']],
+                },
+                {
+                  t: 'AI駆動開発の環境づくり',
+                  e: ['複数のAIに役割を分けて開発する環境、AIの実行を検証する仕組み、ブラウザを操作するエージェントを自作し、日々使っています。同じ形を導入できます。'],
+                  refs: [['図版08', 'p-devin-harness', 'devin-harness'], ['図版11', 'p-agent-env', '複数のAIが分担して開発する環境'], ['図版12', 'p-browser-agent', 'browser-agent']],
+                },
+                {
+                  t: '生成AIの導入支援と、社内での活用設計',
+                  e: ['社内の生成AI活用推進を担当しています。商談を支援するリアルタイムAIの試作も。'],
+                  refs: [['図版07', 'w-ai-adoption', '社内の生成AI活用推進'], ['図版05', 'w-meeting', '商談を支援するリアルタイムAIツール']],
+                },
+                {
+                  t: 'Web制作——LP・ブログ・小規模サイト',
+                  e: ['5件の制作実績。再現の制作で組み方の引き出しを蓄積しています。'],
+                  refs: [['図版15〜19', 'web-jiwa', '制作実績の最初の図版'], ['図版20〜24', 'pr-apple', '再現の制作の最初の図版']],
+                },
+              ] as { t: string; e: string[]; refs: [string, string, string][] }[]).map((item) => (
+                <li key={item.t}>
+                  <p className="t-body flex gap-2.5" style={{ color: 'var(--ink)', fontSize: 15, lineHeight: '26px', fontWeight: 500 }}>
+                    <span aria-hidden="true" style={{ color: 'var(--seigreen)', flexShrink: 0 }}>—</span>
+                    {item.t}
+                  </p>
+                  <p className="t-note mt-1.5" style={{ color: 'var(--ink-note)', fontSize: 13.5, lineHeight: '24px', paddingLeft: 20 }}>
+                    {item.e[0]}
+                  </p>
+                  <p className="t-note mt-1 flex flex-wrap gap-x-3 gap-y-1" style={{ paddingLeft: 20 }}>
+                    {item.refs.map(([label, id, cap]) => (
+                      <a
+                        key={id + label}
+                        href={`/work/${id}`}
+                        onClick={(ev) => { ev.preventDefault(); navigate(`/work/${id}`, true); }}
+                        className="plate-ref"
+                        style={{ color: 'var(--seigreen)', fontSize: 13, textDecoration: 'none', borderBottom: '1px solid rgba(18,99,94,0.4)' }}
+                        aria-label={`${label}を開く——${cap}`}
+                      >
+                        {label}
+                      </a>
+                    ))}
+                  </p>
                 </li>
               ))}
             </ul>
