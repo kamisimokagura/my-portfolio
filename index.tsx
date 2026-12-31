@@ -195,8 +195,8 @@ const Cover = () => (
           AL　—　AI駆動開発のエンジニア
         </p>
         <p className="t-body measure mt-3" style={{ color: 'rgba(247,243,233,0.86)' }}>
-          Webアプリと業務の自動化を、企画から運用まで担当しています。
-          複数のAIに役割を分けて、開発を進めています。
+          22歳のエンジニアです。Webアプリと業務の自動化を、企画から運用まで担当しています。
+          複数のAIに役割を分けてチームのように開発を進め、AIの「できました」は実行記録で確かめてから届ける——それが私の仕事の進め方です。
         </p>
         <div className="flex flex-wrap items-center gap-4 mt-5">
           <a href="#work" onClick={scrollToId('work')} className="btn-primary" style={{ textDecoration: 'none' }}>
@@ -1314,7 +1314,7 @@ const AISection = () => (
             {aiTimeline.map((t) => (
               <li key={t.when + t.text} className="grid grid-cols-[5.5rem_1fr] gap-3 items-baseline py-2.5" style={{ borderBottom: '1px solid var(--line-print)' }}>
                 <span className="t-biblio" style={{ color: 'var(--ink-note)' }}>{t.when}</span>
-                <span className="t-body" style={{ color: 'var(--ink)', fontSize: 15, lineHeight: 27 }}>{t.text}</span>
+                <span className="t-body" style={{ color: 'var(--ink)', fontSize: 15, lineHeight: '27px' }}>{t.text}</span>
               </li>
             ))}
           </ol>
@@ -1325,7 +1325,7 @@ const AISection = () => (
             {aiPractices.map((p) => (
               <div key={p.title} className="py-5" style={{ borderBottom: '1px solid var(--line-print)' }}>
                 <h4 className="t-signature" style={{ color: 'var(--ink)' }}>{p.title}</h4>
-                <p className="t-body measure mt-2" style={{ color: 'var(--ink)', fontSize: 15, lineHeight: 28 }}>
+                <p className="t-body measure mt-2" style={{ color: 'var(--ink)', fontSize: 15, lineHeight: '28px' }}>
                   {p.text}
                 </p>
               </div>
@@ -1383,10 +1383,13 @@ const SKILL_GROUPS: [string, string][] = [
 const About = () => (
   <section id="about" className="paper" style={{ padding: '96px 0', borderTop: '1px solid var(--line-print)' }}>
     <div className="canvas">
-      <div className="lg:grid lg:grid-cols-[384px_minmax(0,1fr)] lg:gap-12">
+      <h2 className="t-section">私について</h2>
+      <p className="t-question measure mt-6" style={{ color: 'var(--ink)', fontSize: 20, lineHeight: '33px' }}>
+        AIに出会って3年。いまはAIとチームを組んで、毎日開発しています。
+      </p>
+      <div className="lg:grid lg:grid-cols-[384px_minmax(0,1fr)] lg:gap-12 mt-10">
         <div>
-          <h2 className="t-section">私について</h2>
-          <dl className="mt-8 space-y-3.5">
+          <dl className="space-y-3.5">
             {[
               ['名前', 'AL'],
               ['年齢', '22'],
@@ -1414,15 +1417,39 @@ const About = () => (
 
         <div className="mt-10 lg:mt-1 space-y-10">
           <div>
-            <h3 className="t-note font-semibold pb-2" style={{ color: 'var(--ink-note)', borderBottom: '1px solid var(--line-print)' }}>日本語</h3>
-            <p className="t-body measure mt-4" style={{ color: 'var(--ink)' }}>
-              AI×エンジニアのオンラインスクールで学び、Web制作の仕事から始めました。いまはWebサービス運営会社に業務委託のAIエンジニアとして所属しています。社内で使うWebアプリや業務を自動化する仕組みを作り、組織への生成AI活用の導入も進めています。AIに任せた部分が本当に正しいかを確かめる仕組みづくりを大切にしています。
-            </p>
+            <h3 className="t-note font-semibold pb-2" style={{ color: 'var(--ink-note)', borderBottom: '1px solid var(--line-print)' }}>ここまでの道</h3>
+            <div className="space-y-4 mt-4 measure">
+              <p className="t-body" style={{ color: 'var(--ink)' }}>
+                きっかけは、YouTubeでTransformer——いまの生成AIの土台——の仕組みを知ったことでした。答えの精度がまだ低かった頃から触り続け、AI×エンジニアのオンラインスクールで学び、Web制作の仕事から実務を始めました。
+              </p>
+              <p className="t-body" style={{ color: 'var(--ink)' }}>
+                いまはWebサービス運営会社で業務委託のAIエンジニアとして、社内のWebアプリや業務の自動化を企画から運用まで担当し、組織へのAI導入も進めています。利用者の要望をその日のうちに直して、5日間で初版から9版まで公開したこともあります。
+              </p>
+              <p className="t-body" style={{ color: 'var(--ink)' }}>
+                一番大切にしているのは「確かめる」ことです。AIが実行していない作業を「完了」と報告したことがあって以来、報告を実行記録と照らし合わせる仕組みを毎日使っています。速く作ることと、正しく届けることを、両立させたいと思っています。
+              </p>
+            </div>
+          </div>
+          <div>
+            <h3 className="t-note font-semibold pb-2" style={{ color: 'var(--ink-note)', borderBottom: '1px solid var(--line-print)' }}>引き受けられる仕事</h3>
+            <ul className="list-none p-0 m-0 mt-4 space-y-2">
+              {[
+                '社内Webアプリの企画・設計・実装・運用',
+                '業務の自動化——収集・集計・配信の仕組みづくり',
+                '生成AIの導入支援と、社内での活用設計',
+                'Web制作——LP・ブログ・小規模サイト',
+              ].map((w) => (
+                <li key={w} className="t-body flex gap-2.5" style={{ color: 'var(--ink)', fontSize: 15, lineHeight: '27px' }}>
+                  <span aria-hidden="true" style={{ color: 'var(--seigreen)', flexShrink: 0 }}>—</span>
+                  {w}
+                </li>
+              ))}
+            </ul>
           </div>
           <div>
             <h3 className="t-note font-semibold pb-2" style={{ color: 'var(--ink-note)', borderBottom: '1px solid var(--line-print)' }}>English</h3>
-            <p className="t-body mt-4" style={{ color: 'var(--ink-note)', maxWidth: '42em', fontSize: 15, lineHeight: 28 }}>
-              I learned at an AI-and-engineering online school and started out in web production. Today I work as a contract AI engineer at a company that runs web services, building internal web apps and automation systems and helping the organization adopt generative AI. I care most about checking that what the AI says it did is what it actually did.
+            <p className="t-body mt-4" style={{ color: 'var(--ink-note)', maxWidth: '42em', fontSize: 15, lineHeight: '28px' }}>
+              I am a 22-year-old engineer who builds with a team of AIs, each given its own role. Three years ago I started with AI when its answers were still unreliable; today I work as a contract AI engineer, shipping internal web apps and automation end to end. What I care about most is verification: I check what the AI claims it did against the execution record before I call anything done.
             </p>
           </div>
         </div>
@@ -1581,6 +1608,12 @@ const BackCover = () => (
       >
         表紙へ
       </a>
+      <div className="w-full mt-3 pt-3" style={{ borderTop: '1px solid rgba(247,243,233,0.18)' }}>
+        <p className="t-note" style={{ color: 'rgba(247,243,233,0.72)' }}>
+          奥付——この図録は、ALがAIに役割を分けて制作したものです。設計の役、実装の役、検証の役。
+          頁の捲れ方も、この文章も、その協働で生まれました。
+        </p>
+      </div>
       <p className="t-note ml-auto" style={{ color: 'rgba(247,243,233,0.6)' }}>
         &copy; {new Date().getFullYear()} AL — 深夜の開発図録
       </p>
