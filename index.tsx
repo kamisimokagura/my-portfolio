@@ -167,6 +167,32 @@ const Nav = () => {
 // on the left open and gathers title, signature and path on the reading
 // axis — the same axis the plates and records use inside the book.
 
+// the night shows through between chapters — the paper parts and the
+// same sky is there. each band looks at a different region of the nebula,
+// like the night deepening as the hours pass (spec: 背景は透過して良い)
+
+const BAND_STARS = [
+  { left: '18%', top: '30%', size: 3, dur: '5.5s', delay: '0.4s' },
+  { left: '52%', top: '58%', size: 2, dur: '6.5s', delay: '2.1s' },
+  { left: '81%', top: '24%', size: 2.5, dur: '4.8s', delay: '1.2s' },
+];
+
+const NightBand = ({ pos }: { pos: string }) => (
+  <div className="nightband" aria-hidden="true">
+    <div className="nightband-sky" style={{ ['--sky-img' as string]: SKY_IMG, backgroundPosition: pos }} />
+    {BAND_STARS.map((s, i) => (
+      <span
+        key={i}
+        className="star-twinkle"
+        style={{
+          left: s.left, top: s.top, width: s.size, height: s.size,
+          ['--tw-dur' as string]: s.dur, ['--tw-delay' as string]: s.delay,
+        }}
+      />
+    ))}
+  </div>
+);
+
 const Cover = () => (
   <section id="intro" className="cover on-night" aria-label="表紙">
     <div className="cover-sky" aria-hidden="true" style={{ ['--sky-img' as string]: SKY_IMG }} />
@@ -1681,8 +1707,11 @@ const App = () => {
       <main>
         <Cover />
         <Work leafOpen={leafProject !== null} />
+        <NightBand pos="center 68%" />
         <AISection />
+        <NightBand pos="center 22%" />
         <About />
+        <NightBand pos="center 45%" />
         <Contact />
       </main>
       <BackCover />

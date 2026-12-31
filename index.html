@@ -162,6 +162,23 @@
         50%      { opacity: 0.85; transform: scale(1.1); }
       }
 
+      /* the night shows through between chapters — paper never spans
+         the whole journey; the world breathes at every chapter break */
+      .nightband {
+        position: relative; overflow: hidden;
+        height: 92px;
+        background: var(--night-deep);
+        box-shadow: inset 0 10px 14px -10px rgba(11,21,36,0.55), inset 0 -10px 14px -10px rgba(11,21,36,0.55);
+      }
+      @media (max-width: 1099px) { .nightband { height: 60px; } }
+      .nightband-sky {
+        position: absolute; inset: -5%;
+        background-image: var(--sky-img);
+        background-size: cover;
+        animation: sky-drift 120s ease-in-out infinite alternate;
+        will-change: transform;
+      }
+
       /* the night returns once at the very end — the book closes */
       .backcover {
         position: relative; overflow: hidden;
@@ -417,7 +434,7 @@
          the sky alone lives, and only over the cover and back cover.
       --------------------------------------------------------------- */
       @media (prefers-reduced-motion: reduce) {
-        .cover-sky, .star-twinkle { animation: none !important; }
+        .cover-sky, .nightband-sky, .star-twinkle { animation: none !important; }
         .leaf-page.leaf-ghost, .leaf-page.leaf-endpaper { display: none !important; }
         .leaf-page.leaf-departing { animation: none !important; }
         .leaf-page::before, .leaf-page::after, .leaf-scrim { animation-duration: 0.01s !important; }
