@@ -34,15 +34,15 @@
         --night:       #101E32;  /* 夜空 — cover ground, video matte, back cover */
         --night-deep:  #0B1524;  /* night shadow for gradients */
         --paper:       #F7F3E9;  /* 本文紙 — every reading surface */
-        --paper-fold:  #E7E3D8;  /* 折り返し — caption bands, inputs, open panels */
+        --paper-fold:  rgba(237,233,221,0.07);  /* 折り返し — caption bands, inputs, open panels */
         /* inks */
-        --ink:         #222728;  /* 墨 — body, headings, controls */
-        --ink-note:    #5B5F61;  /* 薄墨 — captions, secondary lines */
-        --bengara:     #9B3826;  /* 弁柄 — the questions a human asked, re-checks, errors */
-        --seigreen:    #12635E;  /* 青緑 — records, links, the selected line */
+        --ink:         #EDE9DD;  /* 墨 — body, headings, controls (paper-white: the book is night now) */
+        --ink-note:    #ACA697;  /* 薄墨 — captions, secondary lines */
+        --bengara:     #D96A4E;  /* 弁柄 — the questions a human asked, re-checks, errors */
+        --seigreen:    #45B3A4;  /* 青緑 — records, links, the selected line */
         /* lines on paper */
-        --line-print:  rgba(34,39,40,0.24);  /* decorative hairline — spec v5 */
-        --line-input:  rgba(34,39,40,0.65);  /* input borders */
+        --line-print:  rgba(237,233,221,0.2);  /* decorative hairline — spec v5 */
+        --line-input:  rgba(237,233,221,0.5);  /* input borders */
         /* type */
         --font-serif: 'Noto Serif JP', 'YuMincho', 'Yu Mincho', 'Hiragino Mincho ProN', serif;
         --font-sans:  'IBM Plex Sans JP', 'IBM Plex Sans', 'Hiragino Kaku Gothic ProN', sans-serif;
@@ -169,17 +169,17 @@
         background: var(--night-deep);
       }
       .world-sky-img {
-        position: absolute; inset: 0;
-        /* the nebula's stars are contrast, and any contrast shows through
-           translucent paper as white blobs — even brightness-crushed, since
-           multiplication preserves ratios. so the sheet floats over flat
-           night depth; stars live only where the sky is direct (cover,
-           night bands) */
-        background: linear-gradient(180deg, #0b1526 0%, #101d33 40%, #0a1220 100%);
+        position: absolute; inset: -5%;
+        /* the cosmos itself is the background — no paper sheet anymore.
+           content floats on night glass; the sky fills everything else */
+        background-image: var(--sky-img);
+        background-size: cover; background-position: center 42%;
+        animation: sky-drift 120s ease-in-out infinite alternate;
+        will-change: transform;
       }
       .world-sky-veil {
         position: absolute; inset: 0;
-        background: rgba(11,21,36,0.3);
+        background: rgba(11,21,36,0.22);
       }
 
       /* the night shows through between chapters — paper never spans
@@ -187,16 +187,11 @@
       .nightband {
         position: relative; overflow: hidden;
         height: 92px;
-        background: var(--night-deep);
-        box-shadow: inset 0 10px 14px -10px rgba(11,21,36,0.55), inset 0 -10px 14px -10px rgba(11,21,36,0.55);
+        background: transparent;
       }
       @media (max-width: 1099px) { .nightband { height: 60px; } }
       .nightband-sky {
-        position: absolute; inset: -5%;
-        background-image: var(--sky-img);
-        background-size: cover;
-        animation: sky-drift 120s ease-in-out infinite alternate;
-        will-change: transform;
+        display: none;
       }
 
       /* the night returns once at the very end — the book closes */
@@ -211,7 +206,9 @@
          paper — the catalogue's body. hairlines only; no radius, no shadow
       --------------------------------------------------------------- */
       .paper {
-        background: rgba(247,243,233,0.85);
+        background: rgba(11,21,36,0.62);
+        backdrop-filter: blur(16px) saturate(1.2);
+        -webkit-backdrop-filter: blur(16px) saturate(1.2);
         color: var(--ink);
         position: relative;
       }
@@ -247,10 +244,10 @@
       }
       .site-nav[data-surface="night"] { color: var(--paper); background: rgba(11,21,36,0.62); border-bottom: 1px solid transparent; backdrop-filter: blur(8px); }
       .site-nav[data-surface="paper"] {
-        color: var(--ink);
-        background: rgba(247,243,233,0.94);
-        border-bottom: 1px solid var(--line-print);
-        backdrop-filter: blur(6px);
+        color: var(--paper);
+        background: rgba(11,21,36,0.62);
+        border-bottom: 1px solid rgba(237,233,221,0.14);
+        backdrop-filter: blur(8px);
       }
       .site-nav .navlink { position: relative; padding-bottom: 2px; }
       .site-nav .navlink[data-current="true"]::after {
@@ -280,10 +277,10 @@
         border: 1px solid var(--line-print);
         background: #10141c;
       }
-      .plate-index-row:hover { background: rgba(34,39,40,0.045); }
+      .plate-index-row:hover { background: rgba(237,233,221,0.05); }
       .plate-index-row[data-selected="true"] {
         border-left-color: var(--seigreen);
-        background: rgba(18,99,94,0.06);
+        background: rgba(69,179,164,0.13);
       }
       .plate-index-row[data-selected="true"] .row-title { color: var(--seigreen); font-weight: 600; }
 
@@ -364,7 +361,9 @@
         width: 100%;
         z-index: 1;
         overflow-y: auto; overscroll-behavior: contain;
-        background: var(--paper);
+        background: rgba(13,24,42,0.93);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
         color: var(--ink);
         box-shadow: 0 0 120px rgba(0,0,0,0.8);
         padding-top: 64px;
@@ -374,8 +373,8 @@
           top: 28px; bottom: 28px;
           width: min(1120px, calc(100% - 96px));
           border-radius: 3px 10px 10px 3px;
-          border: 1px solid rgba(34,39,40,0.3);
-          border-left: 3px solid rgba(34,39,40,0.42);
+          border: 1px solid rgba(237,233,221,0.16);
+          border-left: 3px solid rgba(237,233,221,0.24);
         }
       }
       .leaf-page.leaf-ghost {
@@ -450,7 +449,7 @@
          keep a paper chip for contrast */
       .media-ctrl {
         background: rgba(247,243,233,0.92);
-        color: var(--ink);
+        color: #1B2021;
         border: 1px solid rgba(34,39,40,0.4);
         backdrop-filter: blur(4px);
       }
@@ -481,7 +480,7 @@
         color: var(--ink);
         min-height: 52px;
       }
-      .form-input::placeholder { color: rgba(34,39,40,0.42); }
+      .form-input::placeholder { color: rgba(237,233,221,0.4); }
       .form-input:focus-visible { outline: 3px solid var(--seigreen); outline-offset: 2px; border-color: var(--seigreen); }
       .form-input[aria-invalid="true"] { border-color: var(--bengara); }
       .form-error { color: var(--bengara); font-size: 14px; line-height: 23px; font-weight: 500; margin-top: 6px; }
@@ -490,13 +489,13 @@
          solid, quiet, exact */
       .btn-primary {
         display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-        background: var(--seigreen); color: var(--paper);
+        background: var(--seigreen); color: #08130F;
         min-height: 48px; padding: 0 24px;
         font-weight: 600; font-size: 15px;
         border: 1px solid var(--seigreen);
         cursor: pointer;
       }
-      .btn-primary:hover { background: #0E514D; }
+      .btn-primary:hover { background: #57C6B6; }
       .btn-quiet {
         display: inline-flex; align-items: center; justify-content: center; gap: 8px;
         background: transparent; color: var(--ink);
@@ -505,11 +504,11 @@
         border: 1px solid var(--line-input);
         cursor: pointer;
       }
-      .btn-quiet:hover { background: rgba(34,39,40,0.05); }
+      .btn-quiet:hover { background: rgba(237,233,221,0.08); }
       /* on the night the quiet button wears paper */
       .on-night .btn-quiet { color: var(--paper); border-color: rgba(247,243,233,0.55); }
       .on-night .btn-quiet:hover { background: rgba(247,243,233,0.12); }
-      .on-night .btn-primary { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+      .on-night .btn-primary { background: var(--paper); color: #101E32; border-color: var(--paper); }
       .on-night .btn-primary:hover { background: #FFFFFF; }
 
       /* filter chips — unselected are quiet print, selected are inked */
@@ -520,8 +519,8 @@
         border: 1px solid var(--line-input);
         color: var(--ink); background: transparent; cursor: pointer;
       }
-      .chip:hover { background: rgba(34,39,40,0.05); }
-      .chip[data-on="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+      .chip:hover { background: rgba(237,233,221,0.08); }
+      .chip[data-on="true"] { background: var(--paper); color: #101E32; border-color: var(--paper); }
 
       /* scroll-margin so the fixed nav never covers a heading */
       section[id] { scroll-margin-top: 80px; }
